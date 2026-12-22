@@ -193,7 +193,8 @@ export async function runWithConcurrency<T>(
   concurrency = 16,
 ): Promise<PromiseSettledResult<T>[]> {
   if (tasks.length === 0) return [];
-  const results: PromiseSettledResult<T>[] = new Array(tasks.length);
+  const results: PromiseSettledResult<T>[] = [];
+  results.length = tasks.length;
   let cursor = 0;
 
   const worker = async () => {

@@ -6,51 +6,61 @@
   >
     <div class="share-modal-body">
       <!-- 分享卡片预览 -->
-      <div class="share-preview-wrap">
-        <img
-          v-if="cardSrc && !cardError"
-          :src="cardSrc"
-          class="share-card-preview"
-          alt="分享卡片预览"
-          :class="{ 'share-card-preview--fading': loading }"
-          @load="handleCardLoaded"
-          @error="handleCardError"
-        />
-        <div v-if="loading" class="share-preview-status">
-          <VLoading size="sm" text="卡片生成中..." />
+      <div class="share-preview-wrap" :data-theme="displayedTheme">
+        <div class="share-preview-stage">
+          <Transition name="share-card-fade">
+            <img
+              v-if="displayedSrc && !cardError"
+              :key="displayedSrc"
+              :src="displayedSrc"
+              class="share-card-preview"
+              alt="分享卡片预览"
+              @load="handleCardLoaded"
+              @error="handleCardError"
+            />
+          </Transition>
+          <Transition name="share-status-fade">
+            <div v-if="loading" class="share-preview-status">
+              <VLoading />
+              <span>卡片生成中...</span>
+            </div>
+            <div v-else-if="cardError" class="share-preview-status share-preview-status--error">
+              卡片生成失败，请稍后重试
+            </div>
+          </Transition>
         </div>
-        <div v-else-if="cardError" class="share-preview-status share-preview-status--error">
-          卡片生成失败，请稍后重试
-        </div>
-        <button
+        <VButton
           class="share-theme-toggle"
-          type="button"
-          :aria-label="cardTheme === 'dark' ? '切换到日间卡片' : '切换到夜间卡片'"
-          :title="cardTheme === 'dark' ? '切换到日间卡片' : '切换到夜间卡片'"
+          :label="cardTheme === 'dark' ? '切换到日间卡片' : '切换到夜间卡片'"
+          shape="circle"
+          variant="soft"
+          size="sm"
           @click="toggleCardTheme"
         >
-          <el-icon v-if="cardTheme === 'dark'"><Sunny /></el-icon>
-          <el-icon v-else><Moon /></el-icon>
-        </button>
+          <template #icon>
+            <IconSunny v-if="cardTheme === 'dark'"/>
+            <IconMoon v-else/>
+          </template>
+        </VButton>
       </div>
 
       <!-- 分享操作 -->
       <div class="share-actions">
-        <VButton :loading="copying" @click="handleCopyLink">
+        <VButton class="w-full" :loading="copying" @click="handleCopyLink">
           <template #icon>
-            <el-icon :size="15"><Link /></el-icon>
+            <IconLink />
           </template>
           复制链接
         </VButton>
-        <VButton @click="handleDownloadCard">
+        <VButton class="w-full" @click="handleDownloadCard">
           <template #icon>
-            <el-icon :size="15"><Download /></el-icon>
+            <IconArrowDownCircleLine />
           </template>
           保存图片
         </VButton>
-        <VButton :loading="copying" @click="handleCopyText">
+        <VButton class="w-full" :loading="copying" @click="handleCopyText">
           <template #icon>
-            <el-icon :size="15"><CopyDocument /></el-icon>
+            <IconClipboardLine />
           </template>
           复制内容
         </VButton>
@@ -65,8 +75,16 @@
 </template>
 
 <script setup lang="ts">
-import {VButton, VLoading, VModal} from '@halo-dev/components'
-import {CopyDocument, Download, Link, Moon, Sunny} from '@element-plus/icons-vue'
+import {
+  IconArrowDownCircleLine,
+  IconClipboardLine,
+  IconLink,
+  VButton,
+  VLoading,
+  VModal,
+} from '@halo-dev/components'
+import IconMoon from '~icons/ri/moon-line'
+import IconSunny from '~icons/ri/sun-line'
 import {computed, ref, watch} from 'vue'
 import {sentenceShareConsoleApiClient} from '@/api'
 import type {SharePayload} from '@/api'
@@ -96,7 +114,11 @@ const cardLoaded = ref(false)
 const copying = ref(false)
 /* 卡片主题：dark（夜间）/ light（日间），默认夜间与品牌调性一致 */
 const cardTheme = ref<'dark' | 'light'>('dark')
+/* 当前实际展示的卡片主题与地址，切换时先预加载新图再交叉渐变替换 */
+const displayedTheme = ref<'dark' | 'light'>('dark')
+const displayedSrc = ref('')
 let loadToken = 0
+let cardLoadToken = 0
 
 const cardSrc = computed(() =>
   props.sentence?.metadata?.name
@@ -107,40 +129,65 @@ const cardSrc = computed(() =>
     : '',
 )
 
-/** 切换卡片日间/夜间主题并重新加载预览 */
+/** 切换卡片日间/夜间主题：预加载新卡片，加载完成后交叉渐变切换 */
 const toggleCardTheme = () => {
-  cardTheme.value = cardTheme.value === 'dark' ? 'light' : 'dark'
-  cardLoaded.value = false
-  loading.value = true
+  const nextTheme = cardTheme.value === 'dark' ? 'light' : 'dark'
+  cardTheme.value = nextTheme
+  const nextSrc = cardSrc.value
+  if (!nextSrc) return
+  const token = ++cardLoadToken
   cardError.value = false
+  const img = new Image()
+  img.onload = () => {
+    if (token !== cardLoadToken) return
+    displayedSrc.value = nextSrc
+    displayedTheme.value = nextTheme
+    cardLoaded.value = true
+    loading.value = false
+    cardError.value = false
+  }
+  img.onerror = () => {
+    if (token !== cardLoadToken) return
+    cardTheme.value = displayedTheme.value
+    cardError.value = true
+  }
+  img.src = nextSrc
 }
 
 const resetState = () => {
+  loadToken++
+  cardLoadToken++
   payload.value = null
   loading.value = false
   cardError.value = false
   cardLoaded.value = false
   cardTheme.value = 'dark'
+  displayedTheme.value = 'dark'
+  displayedSrc.value = ''
 }
 
 const loadShareData = async () => {
   const name = props.sentence?.metadata?.name
   if (!name) return
-  const token = ++loadToken
   resetState()
+  const token = loadToken
   loading.value = true
+  const initialSrc = cardSrc.value
+  if (initialSrc) {
+    displayedSrc.value = initialSrc
+  }
   try {
     const {data} = await sentenceShareConsoleApiClient.getShare(name)
     if (token !== loadToken) return
     payload.value = data
+    if (cardLoaded.value) {
+      loading.value = false
+    }
   } catch (e) {
     console.error('获取分享数据失败', e)
     if (token === loadToken) {
       toast.error('获取分享数据失败')
       cardError.value = true
-    }
-  } finally {
-    if (token === loadToken) {
       loading.value = false
     }
   }
@@ -149,9 +196,11 @@ const loadShareData = async () => {
 const handleCardLoaded = () => {
   cardLoaded.value = true
   loading.value = false
+  cardError.value = false
 }
 
 const handleCardError = () => {
+  cardLoaded.value = false
   cardError.value = true
   loading.value = false
 }
@@ -232,8 +281,8 @@ const handleDownloadCard = () => {
     canvas.height = img.naturalHeight || 800
     const ctx = canvas.getContext('2d')
     if (!ctx) return
-    /* 背景色与卡片主题一致，避免导出 PNG 出现黑色底板 */
-    ctx.fillStyle = cardTheme.value === 'dark' ? '#0a0606' : '#fdf8f7'
+    /* 背景色与当前展示的卡片主题一致，避免导出 PNG 出现黑色底板 */
+    ctx.fillStyle = displayedTheme.value === 'dark' ? '#0a0606' : '#fdf8f7'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
     const a = document.createElement('a')
@@ -273,25 +322,55 @@ watch(
   min-height: 200px;
   max-height: 46vh;
   overflow: hidden;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--ui-color-border);
   border-radius: 8px;
-  background: #f9fafb;
+  /* 日间底色；夜间通过 ::before 叠加渐变并做透明度过渡，实现平滑变色 */
+  background: linear-gradient(160deg, #fffaf8 0%, #f4ebe7 100%);
   margin-bottom: 16px;
   /* 内边距让卡片四周留白，上下边距均匀 */
   padding: 8px;
+  transition: border-color 0.5s ease;
+}
+
+.share-preview-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, #1c1413 0%, #0a0606 100%);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+.share-preview-wrap[data-theme='dark']::before {
+  opacity: 1;
+}
+
+.share-preview-stage {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
 }
 
 .share-card-preview {
+  grid-area: 1 / 1;
   display: block;
   max-width: 100%;
   max-height: calc(46vh - 16px);
   width: 100%;
   object-fit: contain;
-  /* 主题切换过渡：旧卡片淡出微缩，新卡片加载完成后淡入 */
-  transition: opacity 0.4s ease, transform 0.4s ease;
 }
 
-.share-card-preview--fading {
+/* 主题切换时新旧卡片交叉渐变，避免闪烁与跳动 */
+.share-card-fade-enter-active,
+.share-card-fade-leave-active {
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.share-card-fade-enter-from,
+.share-card-fade-leave-to {
   opacity: 0;
   transform: scale(0.985);
 }
@@ -301,61 +380,42 @@ watch(
   position: absolute;
   top: 8px;
   right: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  border: 1px solid #e5e7eb;
-  background: rgba(255, 255, 255, 0.85);
-  color: #6b7280;
-  cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-
-.share-theme-toggle:hover {
-  color: #e11d48;
-  border-color: #e11d48;
-}
-
-.share-theme-toggle:active {
-  transform: scale(0.92);
+  z-index: 2;
 }
 
 .share-preview-status {
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-height: 200px;
   width: 100%;
-  color: #6b7280;
+  color: var(--ui-color-foreground-secondary);
   font-size: 13px;
-  /* 与卡片淡出/淡入节奏一致的柔和过渡 */
-  animation: statusFadeIn 0.4s ease both;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--ui-color-surface) 86%, transparent);
+  backdrop-filter: blur(2px);
 }
 
-@keyframes statusFadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.share-status-fade-enter-active,
+.share-status-fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.share-status-fade-enter-from,
+.share-status-fade-leave-to {
+  opacity: 0;
 }
 
 .share-preview-status--error {
-  color: #b91c1c;
+  color: var(--ui-color-danger);
 }
 
 .share-actions {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-}
-
-.share-actions .el-button {
-  width: 100%;
 }
 
 .modal-footer {

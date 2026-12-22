@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent, shallowRef, watch } from 'vue'
 import { useRouteQuery } from '@vueuse/router'
-import { VPageHeader, VTabbar, VButton, IconExternalLinkLine, VLoading } from '@halo-dev/components'
+import { IconExternalLinkLine, VButton, VCard, VLoading, VPageHeader, VPageShell, VTabbar } from '@halo-dev/components'
 import IconHitokotoLogo from '~icons/my-icons/hitokoto-logo'
 
 const Overview = defineAsyncComponent({
@@ -63,40 +63,49 @@ watch(
   },
   { immediate: true },
 )
-
-const handleRouteToFront = () => {
-  window.open('/hitokoto', '_blank')
-}
 </script>
 
 <template>
-  <VPageHeader title="轻言数据管理">
-    <template #icon>
-      <IconHitokotoLogo></IconHitokotoLogo>
-    </template>
-    <template #actions>
-      <VButton @click="handleRouteToFront" size="sm" ghost>
+  <VPageShell>
+    <template #header>
+      <VPageHeader title="轻言数据管理">
         <template #icon>
-          <IconExternalLinkLine></IconExternalLinkLine>
+          <IconHitokotoLogo></IconHitokotoLogo>
         </template>
-        跳转到前台
-      </VButton>
+        <template #actions>
+          <VButton
+            as="a"
+            href="/hitokoto"
+            target="_blank"
+            size="sm"
+            variant="ghost"
+          >
+            <template #icon>
+              <IconExternalLinkLine></IconExternalLinkLine>
+            </template>
+            跳转到前台
+          </VButton>
+        </template>
+      </VPageHeader>
     </template>
-  </VPageHeader>
 
-  <div class="m-0 space-y-4 md:m-4">
-    <div class="border-b border-gray-100 bg-white">
-      <VTabbar
-        v-model:active-id="activeIndex"
-        :items="tabs.map((item) => ({ id: item.id, label: item.label }))"
-        class="w-full rounded-none!"
-        type="outline"
-      ></VTabbar>
+    <div class="flex flex-col gap-4">
+      <VCard flush>
+        <template #header>
+          <VTabbar
+            v-model:active-id="activeIndex"
+            :items="tabs.map((item) => ({ id: item.id, label: item.label }))"
+            class="w-full"
+            flush
+            variant="outline"
+          />
+        </template>
+      </VCard>
+      <Overview v-if="activeIndex == 'Overview'" />
+      <SentenceList v-if="activeIndex == 'SentenceList'" />
+      <SubmissionList v-if="activeIndex == 'SubmissionList'" />
+      <AiGenerateLogList v-if="activeIndex == 'AiGenerateLog'" />
+      <SimilarityCheck v-if="activeIndex == 'SimilarityCheck'" />
     </div>
-    <Overview v-if="activeIndex == 'Overview'" />
-    <SentenceList v-if="activeIndex == 'SentenceList'" />
-    <SubmissionList v-if="activeIndex == 'SubmissionList'" />
-    <AiGenerateLogList v-if="activeIndex == 'AiGenerateLog'" />
-    <SimilarityCheck v-if="activeIndex == 'SimilarityCheck'" />
-  </div>
+  </VPageShell>
 </template>

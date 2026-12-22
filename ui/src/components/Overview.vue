@@ -1,254 +1,227 @@
 <template>
-  <VCard>
-    <div class="space-y-6">
+  <div class="flex flex-col gap-4">
       <!-- 概览卡片 -->
-      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-        <el-card class="custom-card">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
+        <VCard class="custom-card" hoverable>
           <div class="flex items-center justify-between">
             <div>
-              <p class="text-sm text-slate-500">句子总数</p>
-              <p class="mt-1 text-3xl font-bold text-slate-900">
+              <p class="text-sm text-foreground-muted">句子总数</p>
+              <p class="mt-1 text-2xl font-semibold tracking-tight text-foreground">
                 {{ statsData.sentenceCount.toLocaleString() }}</p>
             </div>
-            <div class="flex items-center justify-center w-12 h-12 bg-blue-100 rounded-full">
-              <el-icon :size="24" color="#3b82f6">
-                <Document/>
-              </el-icon>
+            <div class="flex items-center justify-center w-11 h-11 rounded-full bg-primary/10 text-primary">
+              <IconPages class="w-5 h-5"/>
             </div>
           </div>
-        </el-card>
+        </VCard>
 
-        <el-card class="custom-card">
+        <VCard class="custom-card" hoverable>
           <div class="flex items-center justify-between">
             <div>
-              <p class="text-sm text-slate-500">分类数量</p>
-              <p class="mt-1 text-3xl font-bold text-slate-900">{{ statsData.categoryCount }}</p>
+              <p class="text-sm text-foreground-muted">分类数量</p>
+              <p class="mt-1 text-2xl font-semibold tracking-tight text-foreground">{{ statsData.categoryCount }}</p>
             </div>
-            <div class="flex items-center justify-center w-12 h-12 bg-purple-100 rounded-full">
-              <el-icon :size="24" color="#8b5cf6">
-                <PriceTag/>
-              </el-icon>
+            <div class="flex items-center justify-center w-11 h-11 rounded-full bg-warning/10 text-warning">
+              <IconFolder class="w-5 h-5"/>
             </div>
           </div>
-        </el-card>
+        </VCard>
 
-        <el-card class="custom-card">
+        <VCard class="custom-card" hoverable>
           <div class="flex items-center justify-between">
             <div>
-              <p class="text-sm text-slate-500">已发布句子</p>
+              <p class="text-sm text-foreground-muted">已发布句子</p>
               <div class="flex items-baseline gap-2 mt-1">
-                <p class="text-3xl font-bold text-green-600">
+                <p class="text-2xl font-semibold tracking-tight text-success">
                   {{ statsData.publishedSentenceCount.toLocaleString() }}</p>
-                <p class="text-sm text-slate-500">({{ publishedPercentage }}%)</p>
+                <p class="text-sm text-foreground-muted">({{ publishedPercentage }}%)</p>
               </div>
             </div>
-            <div class="flex items-center justify-center w-12 h-12 bg-green-100 rounded-full">
-              <el-icon :size="24" color="#10b981">
-                <CircleCheck/>
-              </el-icon>
+            <div class="flex items-center justify-center w-11 h-11 rounded-full bg-success/10 text-success">
+              <IconCheckboxFill class="w-5 h-5"/>
             </div>
           </div>
-        </el-card>
+        </VCard>
 
-        <el-card class="custom-card">
+        <VCard class="custom-card" hoverable>
           <div class="flex items-center justify-between">
             <div>
-              <p class="text-sm text-slate-500">未发布句子</p>
+              <p class="text-sm text-foreground-muted">未发布句子</p>
               <div class="flex items-baseline gap-2 mt-1">
-                <p class="text-3xl font-bold text-red-600">
+                <p class="text-2xl font-semibold tracking-tight text-danger">
                   {{ statsData.notPublishedSentenceCount.toLocaleString() }}</p>
-                <p class="text-sm text-slate-500">({{ notPublishedPercentage }}%)</p>
+                <p class="text-sm text-foreground-muted">({{ notPublishedPercentage }}%)</p>
               </div>
             </div>
-            <div class="flex items-center justify-center w-12 h-12 bg-red-100 rounded-full">
-              <el-icon :size="24" color="#ef4444">
-                <CircleClose/>
-              </el-icon>
+            <div class="flex items-center justify-center w-11 h-11 rounded-full bg-danger/10 text-danger">
+              <IconCloseCircle class="w-5 h-5"/>
             </div>
           </div>
-        </el-card>
-        <el-card class="custom-card stat-clickable" @click="handleStatClick('totalView')">
+        </VCard>
+        <VCard class="custom-card stat-clickable" hoverable @click="handleStatClick('totalView')">
           <div class="flex items-center justify-between">
             <div>
-              <p class="text-sm text-slate-500">总浏览量</p>
-              <p class="mt-1 text-3xl font-bold text-slate-900">
+              <p class="text-sm text-foreground-muted">总浏览量</p>
+              <p class="mt-1 text-2xl font-semibold tracking-tight text-foreground">
                 {{ viewStatsData.totalViewCount?.toLocaleString() || 0 }}
               </p>
             </div>
-            <div class="flex items-center justify-center w-12 h-12 bg-orange-100 rounded-full">
-              <el-icon :size="24" color="#f97316">
-                <View/>
-              </el-icon>
+            <div class="flex items-center justify-center w-11 h-11 rounded-full bg-primary/10 text-primary">
+              <IconEye class="w-5 h-5"/>
             </div>
           </div>
-        </el-card>
+        </VCard>
 
-        <el-card class="custom-card stat-clickable" @click="handleStatClick('todayView')">
+        <VCard class="custom-card stat-clickable" hoverable @click="handleStatClick('todayView')">
           <div class="flex items-center justify-between">
             <div>
-              <p class="text-sm text-slate-500">今日浏览量</p>
-              <p class="mt-1 text-3xl font-bold text-indigo-600">
+              <p class="text-sm text-foreground-muted">今日浏览量</p>
+              <p class="mt-1 text-2xl font-semibold tracking-tight text-info">
                 {{ viewStatsData.todayViewCount?.toLocaleString() || 0 }}
               </p>
             </div>
-            <div class="flex items-center justify-center w-12 h-12 bg-indigo-100 rounded-full">
-              <el-icon :size="24" color="#6366f1">
-                <Clock/>
-              </el-icon>
+            <div class="flex items-center justify-center w-11 h-11 rounded-full bg-info/10 text-info">
+              <IconTimerLine class="w-5 h-5"/>
             </div>
           </div>
-        </el-card>
+        </VCard>
 
-        <el-card class="custom-card stat-clickable" @click="handleStatClick('totalLike')">
+        <VCard class="custom-card stat-clickable" hoverable @click="handleStatClick('totalLike')">
           <div class="flex items-center justify-between">
             <div>
-              <p class="text-sm text-slate-500">总点赞量</p>
-              <p class="mt-1 text-3xl font-bold text-rose-500">
+              <p class="text-sm text-foreground-muted">总点赞量</p>
+              <p class="mt-1 text-2xl font-semibold tracking-tight text-danger">
                 {{ likeStatsData.totalLikeCount?.toLocaleString() || 0 }}
               </p>
             </div>
-            <div class="flex items-center justify-center w-12 h-12 bg-rose-100 rounded-full">
-              <el-icon :size="24" color="#f43f5e">
-                <Star/>
-              </el-icon>
+            <div class="flex items-center justify-center w-11 h-11 rounded-full bg-danger/10 text-danger">
+              <IconThumbUpLine class="w-5 h-5"/>
             </div>
           </div>
-        </el-card>
+        </VCard>
 
-        <el-card class="custom-card stat-clickable" @click="handleStatClick('todayLike')">
+        <VCard class="custom-card stat-clickable" hoverable @click="handleStatClick('todayLike')">
           <div class="flex items-center justify-between">
             <div>
-              <p class="text-sm text-slate-500">今日点赞量</p>
-              <p class="mt-1 text-3xl font-bold text-pink-600">
+              <p class="text-sm text-foreground-muted">今日点赞量</p>
+              <p class="mt-1 text-2xl font-semibold tracking-tight text-danger">
                 {{ likeStatsData.todayLikeCount?.toLocaleString() || 0 }}
               </p>
             </div>
-            <div class="flex items-center justify-center w-12 h-12 bg-pink-100 rounded-full">
-              <IconLike class="w-6 h-6 text-pink-600"/>
+            <div class="flex items-center justify-center w-11 h-11 rounded-full bg-danger/10 text-danger">
+              <IconLike class="w-5 h-5"/>
             </div>
           </div>
-        </el-card>
+        </VCard>
       </div>
 
       <!-- 图表区域 -->
-      <div class="grid grid-cols-1 gap-6 charts-grid">
-        <el-card class="custom-card">
-          <template #header>
-            <div class="flex items-center justify-between">
-              <span class="font-semibold text-slate-900">分类句子分布</span>
-              <el-tag type="info" size="small">{{ statsData.categoryCount }} 个分类</el-tag>
-            </div>
+      <div class="grid grid-cols-1 gap-4 charts-grid">
+        <VCard title="分类句子分布" class="custom-card" hoverable>
+          <template #actions>
+            <VTag size="sm" color="neutral" variant="soft">{{ statsData.categoryCount }} 个分类</VTag>
           </template>
           <v-chart :option="categoryChartOption" style="height: 320px; width: 100%;" autoresize/>
-        </el-card>
+        </VCard>
 
-        <el-card class="custom-card">
-          <template #header>
-            <div class="flex items-center justify-between">
-              <span class="font-semibold text-slate-900">句子状态统计</span>
-              <el-tag type="info" size="small">共 {{ statsData.sentenceCount.toLocaleString() }}
-                条
-              </el-tag>
-            </div>
+        <VCard title="句子状态统计" class="custom-card" hoverable>
+          <template #actions>
+            <VTag size="sm" color="neutral" variant="soft">共 {{ statsData.sentenceCount.toLocaleString() }} 条</VTag>
           </template>
           <v-chart :option="statusChartOption" style="height: 320px; width: 100%;" autoresize/>
-        </el-card>
+        </VCard>
       </div>
 
       <!-- 浏览量趋势折线图 -->
-      <el-card class="custom-card">
-        <template #header>
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-slate-900">分类数据趋势</span>
-            <div class="flex items-center gap-2">
-              <el-select v-model="eventType" size="small" @change="fetchViewStats" style="width: 100px;">
-                <el-option label="浏览量" value="VIEW" />
-                <el-option label="点赞数" value="LIKE" />
-              </el-select>
-              <el-radio-group v-model="viewStatsDays" size="small" @change="fetchViewStats">
-                <el-radio-button :value="7">7天</el-radio-button>
-                <el-radio-button :value="30">30天</el-radio-button>
-                <el-radio-button :value="90">90天</el-radio-button>
-              </el-radio-group>
-              <el-radio-group v-model="granularity" size="small" @change="fetchViewStats">
-                <el-radio-button value="day">按天</el-radio-button>
-                <el-radio-button value="week">按周</el-radio-button>
-                <el-radio-button value="month">按月</el-radio-button>
-              </el-radio-group>
-            </div>
+      <VCard title="分类数据趋势" class="custom-card" hoverable>
+        <template #actions>
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <VSegmentedControl
+              v-model="eventType"
+              aria-label="事件类型"
+              size="sm"
+              :options="eventTypeOptions"
+              @change="fetchViewStats"
+            />
+            <VSegmentedControl
+              v-model="viewStatsDays"
+              aria-label="时间范围"
+              size="sm"
+              :options="viewStatsDaysOptions"
+              @change="fetchViewStats"
+            />
+            <VSegmentedControl
+              v-model="granularity"
+              aria-label="时间粒度"
+              size="sm"
+              :options="granularityOptions"
+              @change="fetchViewStats"
+            />
           </div>
         </template>
-        <div v-loading="viewStatsLoading" style="min-height: 320px;">
-          <v-chart
-                  v-if="viewStatsData.echartsData && viewStatsData.echartsData.series?.length > 0"
-                  :option="lineChartOption"
-                  style="height: 320px; width: 100%;"
-                  autoresize
-          />
-          <div v-else class="flex items-center justify-center" style="height: 320px;">
-            <el-empty description="暂无浏览量数据" />
+        <div style="min-height: 320px;">
+          <div v-if="viewStatsLoading" class="flex items-center justify-center" style="height: 320px;">
+            <VLoading/>
           </div>
+          <template v-else>
+            <v-chart
+                    v-if="viewStatsData.echartsData && viewStatsData.echartsData.series?.length > 0"
+                    :option="lineChartOption"
+                    style="height: 320px; width: 100%;"
+                    autoresize
+            />
+            <div v-else class="flex items-center justify-center" style="height: 320px;">
+              <VEmpty title="暂无浏览量数据" :show-image="false"/>
+            </div>
+          </template>
         </div>
-      </el-card>
+      </VCard>
 
       <!-- 分类详情表格 -->
-      <el-card class="custom-card">
-        <template #header>
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-slate-900">分类详情</span>
-            <el-tag type="info" size="small">{{ statsData.categoryCount }} 个分类</el-tag>
-          </div>
+      <VCard title="分类详情" class="custom-card" hoverable>
+        <template #actions>
+          <VTag size="sm" color="neutral" variant="soft">{{ statsData.categoryCount }} 个分类</VTag>
         </template>
-        <el-table
-                :data="statsData.categoryDistribution"
-                style="width: 100%"
-                :stripe="true"
-                table-layout="auto"
-        >
-          <el-table-column prop="displayName" label="分类名称"/>
-          <el-table-column label="句子总数" min-width="100">
-            <template #default="{ row }">
-              <span class="font-medium">{{ row.count }}</span>
+        <div class="overflow-hidden rounded border border-border bg-surface">
+          <VTable
+            :columns="categoryColumns"
+            :data="statsData.categoryDistribution"
+            row-key="categoryName"
+          >
+            <template #cell-count="{ value }">
+              <span class="font-medium">{{ value }}</span>
             </template>
-          </el-table-column>
-          <el-table-column label="浏览量">
-            <template #default="{ row }">
-              <span class="font-medium text-green-600">{{ row.viewCount }}</span>
+            <template #cell-viewCount="{ value }">
+              <span class="font-medium text-success">{{ value }}</span>
             </template>
-          </el-table-column>
-          <el-table-column label="点赞量">
-            <template #default="{ row }">
-              <span class="font-medium text-rose-500">{{ row.likeCount || 0 }}</span>
+            <template #cell-likeCount="{ value }">
+              <span class="font-medium text-danger">{{ value || 0 }}</span>
             </template>
-          </el-table-column>
-          <el-table-column label="已发布">
-            <template #default="{ row }">
-              <span class="font-medium text-green-600">{{ row.publishedCount }}</span>
+            <template #cell-publishedCount="{ value }">
+              <span class="font-medium text-success">{{ value }}</span>
             </template>
-          </el-table-column>
-          <el-table-column label="未发布">
-            <template #default="{ row }">
-              <span class="font-medium text-red-600">{{ row.notPublishedCount }}</span>
+            <template #cell-notPublishedCount="{ value }">
+              <span class="font-medium text-danger">{{ value }}</span>
             </template>
-          </el-table-column>
-          <el-table-column label="发布比例">
-            <template #default="{ row }">
+            <template #cell-publishRatio="{ row }">
               <div class="flex items-center gap-3">
-                <el-progress
-                        :percentage="row.count > 0 ? Math.round((row.publishedCount / row.count) * 100) : 0"
-                        :stroke-width="10"
-                        :color="getProgressColor(row.publishedCount, row.count)"
-                        :show-text="false"
-                />
-                <span class="w-12 text-sm text-right text-slate-600 shrink-0">
-                  {{ row.count > 0 ? Math.round((row.publishedCount / row.count) * 100) : 0 }}%
+                <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
+                  <div
+                    class="h-full rounded-full transition-[width] duration-300"
+                    :style="{
+                      width: `${getPublishPercentage(row.original)}%`,
+                      backgroundColor: getProgressColor(row.original.publishedCount, row.original.count)
+                    }"
+                  />
+                </div>
+                <span class="w-12 shrink-0 text-right text-sm text-foreground-secondary">
+                  {{ getPublishPercentage(row.original) }}%
                 </span>
               </div>
             </template>
-          </el-table-column>
-        </el-table>
-      </el-card>
-    </div>
+          </VTable>
+        </div>
+      </VCard>
 
     <!-- 数据指标详情弹窗 -->
     <VModal
@@ -256,8 +229,11 @@
       :title="detailTitle"
       :width="720"
     >
-      <div v-loading="detailLoading" class="detail-modal-body">
-        <template v-if="detailData">
+      <div class="detail-modal-body">
+        <div v-if="detailLoading" class="flex items-center justify-center" style="min-height: 200px;">
+          <VLoading/>
+        </div>
+        <template v-else-if="detailData">
           <!-- 概要指标（可点击切换视图） -->
           <div class="detail-summary-grid">
             <div
@@ -283,9 +259,9 @@
             <div v-if="todaySentenceDetails.length > 0" class="detail-sentence-section">
               <div class="detail-section-title">
                 <span>{{ detailMetricType === 'todayLike' ? '今日点赞句子' : '今日浏览句子' }}</span>
-                <el-tag size="small" :type="detailMetricType === 'todayLike' ? 'danger' : ''">
+                <VTag size="sm" :color="detailMetricType === 'todayLike' ? 'danger' : 'neutral'">
                   共 {{ todaySentenceDetails.length }} 条
-                </el-tag>
+                </VTag>
               </div>
               <div class="detail-sentence-list">
                 <div
@@ -319,9 +295,9 @@
               </div>
             </div>
             <div v-else class="detail-empty-chart">
-              <el-empty
-                :description="detailMetricType === 'todayLike' ? '今日暂无点赞数据' : '今日暂无浏览数据'"
-                :image-size="60"
+              <VEmpty
+                :title="detailMetricType === 'todayLike' ? '今日暂无点赞数据' : '今日暂无浏览数据'"
+                size="sm"
               />
             </div>
           </template>
@@ -332,7 +308,7 @@
             <div v-if="detailChartOption" class="detail-chart-section">
               <div class="detail-section-title">
                 <span>近30天趋势</span>
-                <el-tag size="small" type="info">{{ detailMetricType.includes('Like') ? '点赞' : '浏览' }}</el-tag>
+                <VTag size="sm" color="neutral" variant="soft">{{ detailMetricType.includes('Like') ? '点赞' : '浏览' }}</VTag>
               </div>
               <v-chart
                 :option="detailChartOption"
@@ -341,14 +317,14 @@
               />
             </div>
             <div v-else class="detail-empty-chart">
-              <el-empty description="暂无趋势数据" :image-size="60"/>
+              <VEmpty title="暂无趋势数据" size="sm"/>
             </div>
 
             <!-- 分类占比 -->
             <div class="detail-breakdown-section">
               <div class="detail-section-title">
                 <span>分类占比（近30天）</span>
-                <el-tag size="small" type="info">{{ detailCategoryBreakdown.length }} 个分类</el-tag>
+                <VTag size="sm" color="neutral" variant="soft">{{ detailCategoryBreakdown.length }} 个分类</VTag>
               </div>
               <div v-if="detailCategoryBreakdown.length > 0" class="detail-breakdown-list">
                 <div
@@ -376,7 +352,7 @@
                 </div>
               </div>
               <div v-else class="detail-empty-chart">
-                <el-empty description="暂无分类数据" :image-size="60"/>
+                <VEmpty title="暂无分类数据" size="sm"/>
               </div>
             </div>
           </template>
@@ -388,26 +364,34 @@
         </div>
       </template>
     </VModal>
-  </VCard>
+  </div>
 </template>
 
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
-import {
-  CircleCheck,
-  CircleClose,
-  Clock,
-  Document,
-  PriceTag,
-  Star,
-  View
-} from '@element-plus/icons-vue'
 import VChart from 'vue-echarts'
 import {use} from 'echarts/core'
 import {BarChart, LineChart, PieChart} from 'echarts/charts'
 import {GridComponent, LegendComponent, TitleComponent, TooltipComponent} from 'echarts/components'
 import {CanvasRenderer} from 'echarts/renderers'
-import {VButton, VCard, VModal} from "@halo-dev/components"
+import {
+  IconCheckboxFill,
+  IconCloseCircle,
+  IconEye,
+  IconFolder,
+  IconPages,
+  IconThumbUpLine,
+  IconTimerLine,
+  VButton,
+  VCard,
+  VEmpty,
+  VLoading,
+  VModal,
+  VSegmentedControl,
+  VTable,
+  VTag,
+  createTableColumnHelper
+} from "@halo-dev/components"
 import {overviewV1alpha1ApiClient} from "@/api"
 import IconLike from '~icons/my-icons/like';
 import {axiosInstance} from "@halo-dev/api-client";
@@ -418,6 +402,16 @@ const toast = useToast()
 // 注册 ECharts 组件
 use([PieChart, BarChart, LineChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent, CanvasRenderer])
 
+interface CategoryDistribution {
+  categoryName: string
+  displayName: string
+  count: number
+  viewCount: number
+  likeCount: number
+  publishedCount: number
+  notPublishedCount: number
+}
+
 const statsData = ref({
   categoryCount: 0,
   categoryDistribution: [
@@ -425,14 +419,42 @@ const statsData = ref({
       categoryName: "category-b6zywbf6",
       count: 0,
       displayName: "默认分类",
+      viewCount: 0,
+      likeCount: 0,
       notPublishedCount: 0,
       publishedCount: 0
     }
-  ],
+  ] as CategoryDistribution[],
   notPublishedSentenceCount: 0,
   publishedSentenceCount: 0,
   sentenceCount: 0
 })
+
+const categoryColumn = createTableColumnHelper<CategoryDistribution>()
+const categoryColumns = categoryColumn.columns([
+  categoryColumn.accessor('displayName', {header: '分类名称', minSize: 140}),
+  categoryColumn.accessor('count', {header: '句子总数', minSize: 100}),
+  categoryColumn.accessor('viewCount', {header: '浏览量'}),
+  categoryColumn.accessor('likeCount', {header: '点赞量'}),
+  categoryColumn.accessor('publishedCount', {header: '已发布'}),
+  categoryColumn.accessor('notPublishedCount', {header: '未发布'}),
+  categoryColumn.display({id: 'publishRatio', header: '发布比例', minSize: 200}),
+])
+
+const eventTypeOptions = [
+  {value: 'VIEW', label: '浏览量'},
+  {value: 'LIKE', label: '点赞数'},
+]
+const viewStatsDaysOptions = [
+  {value: 7, label: '7天'},
+  {value: 30, label: '30天'},
+  {value: 90, label: '90天'},
+]
+const granularityOptions = [
+  {value: 'day', label: '按天'},
+  {value: 'week', label: '按周'},
+  {value: 'month', label: '按月'},
+]
 
 // 浏览量统计数据
 const viewStatsData = ref({
@@ -466,6 +488,9 @@ const notPublishedPercentage = computed(() => {
   if (statsData.value.sentenceCount === 0) return 0
   return Math.round((statsData.value.notPublishedSentenceCount / statsData.value.sentenceCount) * 100)
 })
+
+const getPublishPercentage = (row: CategoryDistribution) =>
+  row.count > 0 ? Math.round((row.publishedCount / row.count) * 100) : 0
 
 const getProgressColor = (published: number, total: number) => {
   if (total === 0) return '#ef4444'
@@ -890,90 +915,15 @@ const handleStatClick = async (metricType: MetricType) => {
 }
 
 .custom-card {
-  border-radius: 1rem;
-  border: 1px solid #e5e7eb !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-  transition: box-shadow 0.25s ease, transform 0.25s ease;
-  will-change: transform;
+  --v-card-padding-x: 1.25rem;
+  --v-card-padding-y: 1.25rem;
   margin-bottom: 0;
-}
-
-.custom-card:hover {
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
-  transform: translate3d(0, -2px, 0);
-}
-
-:deep(.el-card__body) {
-  padding: 1.5rem;
-}
-
-:deep(.el-card__header) {
-  padding: 1rem 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-:deep(.el-table) {
-  border: none !important;
-  border-radius: 1rem;
-  overflow: hidden;
-}
-
-:deep(.el-table th.el-table__cell) {
-  background-color: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
-  padding: 0.75rem 1rem;
-}
-
-:deep(.el-table td.el-table__cell) {
-  border-bottom: 1px solid #f3f4f6;
-  padding: 0.75rem 1rem;
-}
-
-:deep(.el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell) {
-  background-color: #f9fafb;
-}
-
-:deep(.el-progress-bar__outer) {
-  background-color: #f1f5f9;
-  border-radius: 9999px;
-}
-
-:deep(.el-progress-bar__inner) {
-  border-radius: 9999px;
-}
-
-:deep(.el-tag) {
-  border: none;
-  font-weight: 500;
-}
-
-:deep(.echarts) {
-  width: 100% !important;
-  overflow: hidden;
-}
-
-.grid {
-  gap: 1.5rem;
-}
-
-.space-y-6 > * + * {
-  margin-top: 1.5rem;
 }
 
 /* ============================ 可点击指标卡片 ============================ */
 .stat-clickable {
   cursor: pointer;
   user-select: none;
-}
-
-.stat-clickable:hover {
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
-  transform: translate3d(0, -3px, 0);
-}
-
-.stat-clickable:active {
-  transform: translate3d(0, -1px, 0);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
 }
 
 /* ============================ 详情弹窗 ============================ */
@@ -1008,13 +958,13 @@ const handleStatClick = async (metricType: MetricType) => {
   gap: 4px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #f9fafb;
-  border: 1px solid #f0f0f0;
+  background: var(--ui-color-surface-subtle);
+  border: 1px solid var(--ui-color-border);
   transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .detail-summary-card.is-active {
-  background: #fff;
+  background: var(--ui-color-surface);
   border-width: 1.5px;
 }
 
@@ -1024,20 +974,20 @@ const handleStatClick = async (metricType: MetricType) => {
 }
 
 .detail-summary-card.is-clickable:hover {
-  background: #fff;
+  background: var(--ui-color-surface);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .detail-summary-label {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--ui-color-foreground-muted);
   letter-spacing: 0.02em;
 }
 
 .detail-summary-value {
   font-size: 22px;
   font-weight: 700;
-  color: #111827;
+  color: var(--ui-color-foreground);
   line-height: 1.2;
 }
 
@@ -1049,7 +999,7 @@ const handleStatClick = async (metricType: MetricType) => {
   margin-bottom: 10px;
   font-size: 13px;
   font-weight: 600;
-  color: #374151;
+  color: var(--ui-color-foreground-secondary);
 }
 
 /* 趋势图 */
@@ -1085,12 +1035,12 @@ const handleStatClick = async (metricType: MetricType) => {
   gap: 10px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #f9fafb;
+  background: var(--ui-color-surface-subtle);
   transition: background 0.15s ease;
 }
 
 .detail-breakdown-row:hover {
-  background: #f3f4f6;
+  background: var(--ui-color-surface-muted);
 }
 
 .detail-breakdown-rank {
@@ -1126,7 +1076,7 @@ const handleStatClick = async (metricType: MetricType) => {
   flex-shrink: 0;
   width: 120px;
   font-size: 13px;
-  color: #374151;
+  color: var(--ui-color-foreground-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1136,7 +1086,7 @@ const handleStatClick = async (metricType: MetricType) => {
   flex: 1;
   height: 8px;
   border-radius: 4px;
-  background: #f3f4f6;
+  background: var(--ui-color-surface-muted);
   overflow: hidden;
   min-width: 60px;
 }
@@ -1151,7 +1101,7 @@ const handleStatClick = async (metricType: MetricType) => {
   flex-shrink: 0;
   font-size: 13px;
   font-weight: 600;
-  color: #111827;
+  color: var(--ui-color-foreground);
   min-width: 50px;
   text-align: right;
 }
@@ -1159,7 +1109,7 @@ const handleStatClick = async (metricType: MetricType) => {
 .detail-breakdown-pct {
   flex-shrink: 0;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--ui-color-foreground-muted);
   min-width: 48px;
   text-align: right;
 }
@@ -1201,13 +1151,13 @@ const handleStatClick = async (metricType: MetricType) => {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f9fafb;
-  border: 1px solid #f0f0f0;
+  background: var(--ui-color-surface-subtle);
+  border: 1px solid var(--ui-color-border);
   transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .detail-sentence-item:hover {
-  background: #fff;
+  background: var(--ui-color-surface);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
@@ -1218,7 +1168,7 @@ const handleStatClick = async (metricType: MetricType) => {
 
 .detail-sentence-content {
   font-size: 13px;
-  color: #1f2937;
+  color: var(--ui-color-foreground);
   line-height: 1.5;
   margin: 0 0 6px 0;
   display: -webkit-box;
@@ -1233,7 +1183,7 @@ const handleStatClick = async (metricType: MetricType) => {
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--ui-color-foreground-muted);
 }
 
 .detail-sentence-sep {
@@ -1268,7 +1218,7 @@ const handleStatClick = async (metricType: MetricType) => {
 
 .detail-sentence-event-label {
   font-size: 10px;
-  color: #9ca3af;
+  color: var(--ui-color-foreground-muted);
   margin-top: 2px;
 }
 

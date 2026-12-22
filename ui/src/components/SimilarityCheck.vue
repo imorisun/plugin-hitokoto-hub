@@ -1,51 +1,59 @@
 <template>
   <div class="sim-page">
     <!-- ======================== 控制面板 ======================== -->
-    <div class="sim-panel">
-      <div class="sim-panel-header">
-        <div class="sim-panel-title">
-          <span class="sim-panel-title-text">句子相似度检查</span>
-          <span v-if="latestLog" class="sim-status-pill" :class="`is-${latestLog.spec.status.toLowerCase()}`">
-            <span class="sim-status-pill-dot"></span>
-            {{ getStatusLabel(latestLog.spec.status) }}
-          </span>
-        </div>
-        <p class="sim-panel-desc">对所有已保存的句子进行两两相似度比对，发现重复或高度相似的内容</p>
-      </div>
+    <VCard class="sim-panel">
+      <template #title>
+        <span class="flex flex-wrap items-center gap-2.5">
+          句子相似度检查
+          <VStatusDot
+            v-if="latestLog"
+            :color="getStatusColor(latestLog.spec.status)"
+            :animate="latestLog.spec.status === 'RUNNING'"
+            :text="getStatusLabel(latestLog.spec.status)"
+          />
+        </span>
+      </template>
+
+      <p class="mb-4 text-sm text-foreground-secondary">
+        对所有已保存的句子进行两两相似度比对，发现重复或高度相似的内容
+      </p>
 
       <div class="sim-panel-controls">
         <div class="sim-field">
           <label class="sim-field-label">算法</label>
-          <el-select v-model="checkAlgorithm" size="default" class="sim-field-select">
-            <el-option label="余弦相似度（TF-IDF）" value="COSINE"/>
-            <el-option label="Jaccard 相似度" value="JACCARD"/>
-          </el-select>
+          <VSegmentedControl
+            v-model="checkAlgorithm"
+            aria-label="相似度算法"
+            :options="algorithmOptions"
+          />
         </div>
 
         <div class="sim-field sim-field--grow">
           <label class="sim-field-label">
             相似度阈值
-            <span class="sim-threshold-tag">{{ (checkThreshold * 100).toFixed(0) }}%</span>
+            <VTag size="xs" variant="soft" color="primary">{{ (checkThreshold * 100).toFixed(0) }}%</VTag>
           </label>
           <div class="sim-slider-wrap">
-            <el-slider
-              v-model="checkThreshold"
-              :min="0.1"
-              :max="1.0"
-              :step="0.05"
-              :format-tooltip="(val: number) => (val * 100).toFixed(0) + '%'"
+            <input
+              v-model.number="checkThreshold"
+              class="sim-slider"
+              type="range"
+              min="0.1"
+              max="1"
+              step="0.05"
+              aria-label="相似度阈值"
             />
           </div>
         </div>
 
         <VButton
-          type="primary"
+          color="primary"
           :loading="triggering"
           class="sim-trigger-btn"
           @click="handleTriggerCheck"
         >
           <template #icon>
-            <el-icon><Search/></el-icon>
+            <IconSearch/>
           </template>
           立即检查
         </VButton>
@@ -58,224 +66,216 @@
           <span class="sim-progress-label">正在执行检查...</span>
         </div>
       </Transition>
-    </div>
+    </VCard>
 
     <!-- ======================== 结果指标 ======================== -->
-    <Transition name="sim-fade" v-if="latestLog">
-      <div class="sim-stats">
-        <div class="sim-stat">
-          <span class="sim-stat-label">句子总数</span>
-          <span class="sim-stat-value">{{ latestLog.spec.totalSentences }}</span>
-        </div>
-        <div class="sim-stat-divider"></div>
-        <div class="sim-stat">
-          <span class="sim-stat-label">比较对数</span>
-          <span class="sim-stat-value">{{ latestLog.spec.totalPairs.toLocaleString() }}</span>
-        </div>
-        <div class="sim-stat-divider"></div>
-        <div class="sim-stat">
-          <span class="sim-stat-label">相似对数</span>
-          <span
-            class="sim-stat-value"
-            :class="latestLog.spec.similarPairCount > 0 ? 'is-alert' : 'is-ok'"
-          >{{ latestLog.spec.similarPairCount }}</span>
-        </div>
-        <div class="sim-stat-divider"></div>
-        <div class="sim-stat">
-          <span class="sim-stat-label">算法</span>
-          <span class="sim-stat-value sim-stat-value--sm">{{ latestLog.spec.algorithm }}</span>
-        </div>
-        <div class="sim-stat-divider"></div>
-        <div class="sim-stat">
-          <span class="sim-stat-label">阈值</span>
-          <span class="sim-stat-value sim-stat-value--sm">{{ (latestLog.spec.threshold * 100).toFixed(0) }}%</span>
-        </div>
-        <div class="sim-stat-divider"></div>
-        <div class="sim-stat">
-          <span class="sim-stat-label">耗时</span>
-          <span class="sim-stat-value sim-stat-value--sm">{{ formatDuration(latestLog.spec.durationMs) }}</span>
-        </div>
-        <div class="sim-stat-divider"></div>
-        <div class="sim-stat sim-stat--time">
-          <span class="sim-stat-label">检查时间</span>
-          <span class="sim-stat-value sim-stat-value--sm">{{ formatTime(latestLog.metadata.creationTimestamp) }}</span>
-        </div>
+    <Transition name="sim-fade">
+      <div
+        v-if="latestLog"
+        class="overflow-hidden rounded-base bg-surface"
+      >
+        <VDescription :columns="4" size="sm" bordered>
+          <VDescriptionItem label="句子总数" :content="latestLog.spec.totalSentences"/>
+          <VDescriptionItem label="比较对数" :content="latestLog.spec.totalPairs.toLocaleString()"/>
+          <VDescriptionItem label="相似对数">
+            <span
+              class="font-medium"
+              :class="latestLog.spec.similarPairCount > 0 ? 'text-danger' : 'text-success'"
+            >{{ latestLog.spec.similarPairCount }}</span>
+          </VDescriptionItem>
+          <VDescriptionItem label="算法" :content="latestLog.spec.algorithm"/>
+          <VDescriptionItem label="阈值" :content="`${(latestLog.spec.threshold * 100).toFixed(0)}%`"/>
+          <VDescriptionItem label="耗时" :content="formatDuration(latestLog.spec.durationMs)"/>
+          <VDescriptionItem
+            label="触发方式"
+            :content="latestLog.spec.triggerType === 'MANUAL' ? '手动触发' : '定时触发'"
+          />
+          <VDescriptionItem label="检查时间" :content="formatTime(latestLog.metadata.creationTimestamp)"/>
+        </VDescription>
       </div>
     </Transition>
 
     <!-- ======================== 结果展示 ======================== -->
-    <VCard v-if="latestLog && latestLog.spec.status === 'SUCCESS'" :body-class="['!p-0']">
-      <template #header>
-        <div class="sim-section-header">
-          <div class="sim-section-title-group">
-            <span class="sim-section-title">检查结果</span>
-            <span
-              class="sim-result-badge"
-              :class="latestLog.spec.similarPairCount > 0 ? 'is-alert' : 'is-ok'"
-            >
-              {{ latestLog.spec.similarPairCount > 0 ? `${latestLog.spec.similarPairCount} 组相似` : '无相似' }}
-            </span>
-          </div>
-          <div class="sim-tabs">
-            <button
-              :class="{ active: viewMode === 'group' }"
-              class="sim-tab"
-              type="button"
-              @click="viewMode = 'group'"
-            >
-              <el-icon :size="14"><Connection/></el-icon>
-              分组
-            </button>
-            <button
-              :class="{ active: viewMode === 'heatmap' }"
-              class="sim-tab"
-              type="button"
-              @click="viewMode = 'heatmap'"
-            >
-              <el-icon :size="14"><Histogram/></el-icon>
-              热力图
-            </button>
-          </div>
-        </div>
+    <VCard v-if="latestLog && latestLog.spec.status === 'SUCCESS'" flush>
+      <template #title>
+        <span class="flex items-center gap-2">
+          检查结果
+          <VTag
+            size="sm"
+            variant="soft"
+            :color="latestLog.spec.similarPairCount > 0 ? 'danger' : 'success'"
+          >
+            {{ latestLog.spec.similarPairCount > 0 ? `${latestLog.spec.similarPairCount} 组相似` : '无相似' }}
+          </VTag>
+        </span>
+      </template>
+      <template #actions>
+        <VSegmentedControl
+          v-model="viewMode"
+          aria-label="结果视图"
+          size="sm"
+          :options="viewModeOptions"
+        />
       </template>
 
-      <div class="sim-results">
+      <div class="p-4">
         <Transition name="sim-slide" mode="out-in">
           <!-- 分组视图 -->
-          <div v-if="viewMode === 'group'" key="group" class="sim-group-wrap">
-            <div v-if="groups.length === 0 && !groupLoading" class="sim-empty">
-              <el-icon :size="36" color="#10b981"><CircleCheckFilled/></el-icon>
-              <p class="sim-empty-text">未发现相似句子，所有内容均为唯一</p>
-            </div>
+          <div v-if="viewMode === 'group'" key="group" class="flex flex-col gap-3">
+            <VEmpty
+              v-if="groups.length === 0 && !groupLoading"
+              size="sm"
+              :show-image="false"
+              title="未发现相似句子"
+              message="所有内容均为唯一"
+            />
             <template v-else>
               <!-- 批量操作栏 -->
-              <div v-if="groups.length > 0" class="sim-group-toolbar">
-                <span class="sim-group-toolbar-info">
-                  共 <strong>{{ groupTotal }}</strong> 组相似句子
+              <div
+                v-if="groups.length > 0"
+                class="flex flex-wrap items-center justify-between gap-3 rounded-base border border-border bg-surface-subtle px-3.5 py-2.5"
+              >
+                <span class="text-sm text-foreground-secondary">
+                  共 <strong class="font-semibold text-foreground">{{ groupTotal }}</strong> 组相似句子
                 </span>
                 <VButton
                   size="sm"
-                  type="danger"
+                  color="danger"
+                  variant="outline"
                   :loading="batchDeleting"
                   @click="handleBatchDeleteNonOptimal"
                 >
-                  <template #icon><el-icon :size="14"><Delete/></el-icon></template>
+                  <template #icon><IconDeleteBin/></template>
                   批量删除非最优句子
                 </VButton>
               </div>
               <!-- 加载中 -->
-              <div v-if="groupLoading" class="sim-loading">
-                <el-icon :size="24" class="is-loading rose-icon"><Loading/></el-icon>
-                <p class="sim-loading-text">正在加载分组数据...</p>
+              <div v-if="groupLoading" class="flex flex-col items-center gap-3 py-12">
+                <VLoading/>
+                <p class="text-sm text-foreground-secondary">正在加载分组数据...</p>
               </div>
               <!-- 分组列表 -->
-              <el-scrollbar v-else max-height="520px">
-                <div class="sim-group-list">
-                  <div v-for="(group, gi) in groups" :key="group.groupId" class="sim-group-card">
+              <div v-else class="max-h-[520px] overflow-y-auto">
+                <div class="flex flex-col gap-3 p-0.5">
+                  <VCard
+                    v-for="(group, gi) in groups"
+                    :key="group.groupId"
+                    variant="soft"
+                    flush
+                  >
                     <!-- 最优句子 -->
-                    <div class="sim-group-hub">
-                      <span class="sim-group-num">{{ (groupPage - 1) * groupSize + gi + 1 }}</span>
-                      <span class="sim-best-badge">最优</span>
-                      <div class="sim-group-hub-body">
-                        <div class="sim-group-hub-header">
-                          <span class="sim-group-hub-text" :title="group.bestSentence.content">{{ group.bestSentence.content }}</span>
-                          <span class="sim-group-hub-count">
-                            <el-icon :size="12"><Connection/></el-icon>
+                    <div class="flex items-start gap-2.5 border-b border-border bg-primary/5 px-3.5 py-3">
+                      <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">
+                        {{ (groupPage - 1) * groupSize + gi + 1 }}
+                      </span>
+                      <div class="flex min-w-0 flex-1 flex-col gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <VTag size="xs" variant="soft" color="primary">最优</VTag>
+                          <span
+                            class="min-w-0 flex-1 text-sm font-medium leading-relaxed text-foreground"
+                            :title="group.bestSentence.content"
+                          >{{ group.bestSentence.content }}</span>
+                          <span class="inline-flex shrink-0 items-center gap-1 text-xs text-foreground-muted">
+                            <IconLink class="h-3 w-3"/>
                             关联 {{ group.similarCount }} 个句子
                           </span>
                         </div>
-                        <div class="sim-group-hub-meta">
-                          <VTag size="sm">作者：{{ group.bestSentence.author || '匿名' }}</VTag>
-                          <VTag size="sm">分类：{{ getCategoryName(group.bestSentence.category) }}</VTag>
-                          <VTag size="sm">来源：{{ group.bestSentence.source || '未知' }}</VTag>
-                          <VTag size="sm" :class="group.bestSentence.published ? 'sim-tag-published' : ''">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <VTag size="sm" variant="soft">作者：{{ group.bestSentence.author || '匿名' }}</VTag>
+                          <VTag size="sm" variant="soft">分类：{{ getCategoryName(group.bestSentence.category) }}</VTag>
+                          <VTag size="sm" variant="soft">来源：{{ group.bestSentence.source || '未知' }}</VTag>
+                          <VTag size="sm" variant="soft" :color="group.bestSentence.published ? 'success' : 'neutral'">
                             {{ group.bestSentence.published ? '已发布' : '未发布' }}
                           </VTag>
-                          <span class="sim-group-score">评分 {{ group.bestSentenceScore.toFixed(1) }}</span>
+                          <VTag size="sm" variant="soft" color="primary">评分 {{ group.bestSentenceScore.toFixed(1) }}</VTag>
                         </div>
                       </div>
-                      </div>
-                      <!-- 相似句子列表 -->
-                    <div class="sim-group-items">
+                    </div>
+                    <!-- 相似句子列表 -->
+                    <div class="flex flex-col">
                       <div
                         v-for="item in group.similarSentences"
                         :key="item.name"
-                        class="sim-group-item"
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-3.5 py-2.5 transition-colors last:border-b-0 hover:bg-surface-hover sm:flex-nowrap"
                       >
-                        <div class="sim-group-item-left">
-                          <span class="sim-group-item-text" :title="item.content">{{ item.content }}</span>
-                          <div class="sim-group-item-meta">
-                            <VTag size="sm">作者：{{ item.author || '匿名' }}</VTag>
-                            <VTag size="sm">分类：{{ getCategoryName(item.category) }}</VTag>
-                            <VTag size="sm" :class="item.published ? 'sim-tag-published' : ''">
+                        <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                          <span
+                            class="line-clamp-2 text-sm leading-relaxed text-foreground-secondary"
+                            :title="item.content"
+                          >{{ item.content }}</span>
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <VTag size="sm" variant="soft">作者：{{ item.author || '匿名' }}</VTag>
+                            <VTag size="sm" variant="soft">分类：{{ getCategoryName(item.category) }}</VTag>
+                            <VTag size="sm" variant="soft" :color="item.published ? 'success' : 'neutral'">
                               {{ item.published ? '已发布' : '未发布' }}
                             </VTag>
-                            <span class="sim-group-score sim-group-score--sub">评分 {{ item.score.toFixed(1) }}</span>
+                            <VTag size="sm" variant="soft">评分 {{ item.score.toFixed(1) }}</VTag>
                           </div>
                         </div>
-                        <div class="sim-group-item-right">
-                          <span class="sim-sim-pct" :class="getSimLevel(item.similarity)">
-                            {{ (item.similarity * 100).toFixed(1) }}%
-                          </span>
-                          <div class="sim-group-item-bar">
+                        <div class="flex shrink-0 items-center gap-2.5">
+                          <span
+                            class="w-12 text-right text-xs font-semibold"
+                            :class="getSimTextClass(item.similarity)"
+                          >{{ (item.similarity * 100).toFixed(1) }}%</span>
+                          <div class="h-1.5 w-16 overflow-hidden rounded-full bg-surface-muted">
                             <div
-                              class="sim-sim-fill"
-                              :class="getSimLevel(item.similarity)"
+                              class="h-full rounded-full transition-all"
+                              :class="getSimBarClass(item.similarity)"
                               :style="{ width: `${item.similarity * 100}%` }"
                             ></div>
                           </div>
-                          <button
-                            v-tooltip="'删除'"
-                            class="sim-act sim-act--del"
-                            type="button"
-                            :disabled="deletingSentence === item.name"
+                          <VButton
+                            label="删除"
+                            color="danger"
+                            variant="ghost"
+                            size="sm"
+                            :loading="deletingSentence === item.name"
                             @click="handleDeleteSentence(item.name, item.content)"
                           >
-                            <el-icon :size="13" :class="{ 'is-loading': deletingSentence === item.name }">
-                              <Loading v-if="deletingSentence === item.name"/>
-                              <Delete v-else/>
-                            </el-icon>
-                          </button>
+                            <template #icon>
+                              <IconDeleteBin/>
+                            </template>
+                          </VButton>
                         </div>
                       </div>
                     </div>
                     <!-- 组统计 -->
-                    <div class="sim-group-footer">
-                      <span>最高相似度 <strong>{{ (group.maxSimilarity * 100).toFixed(1) }}%</strong></span>
-                      <span>平均相似度 <strong>{{ (group.avgSimilarity * 100).toFixed(1) }}%</strong></span>
+                    <div class="flex flex-wrap items-center gap-4 border-t border-border px-3.5 py-2.5 text-xs text-foreground-muted">
+                      <span>最高相似度 <strong class="font-semibold text-foreground">{{ (group.maxSimilarity * 100).toFixed(1) }}%</strong></span>
+                      <span>平均相似度 <strong class="font-semibold text-foreground">{{ (group.avgSimilarity * 100).toFixed(1) }}%</strong></span>
                     </div>
-                  </div>
+                  </VCard>
                 </div>
-              </el-scrollbar>
+              </div>
               <!-- 分页 -->
-              <div class="sim-pagination">
-                <el-config-provider :locale="zhCn">
-                  <el-pagination
-                    v-model:current-page="groupPage"
-                    v-model:page-size="groupSize"
-                    :total="groupTotal"
-                    :page-sizes="[5, 10, 20]"
-                    layout="total, prev, pager, next, sizes"
-                    small
-                    @update:current-page="onGroupPageChange"
-                    @update:page-size="onGroupSizeChange"
-                  />
-                </el-config-provider>
+              <div class="flex justify-center pt-1">
+                <VPagination
+                  v-model:page="groupPage"
+                  v-model:size="groupSize"
+                  :total="groupTotal"
+                  :size-options="[5, 10, 20]"
+                  @change="fetchGroups"
+                />
               </div>
             </template>
           </div>
 
           <!-- 热力图视图 -->
-          <div v-else key="heatmap" class="sim-heatmap-wrap">
-            <div v-if="groups.length === 0" class="sim-empty">
-              <el-icon :size="36" color="#10b981"><CircleCheckFilled/></el-icon>
-              <p class="sim-empty-text">未发现相似句子，无需生成热力图</p>
-            </div>
+          <div v-else key="heatmap" class="min-h-[160px]">
+            <VEmpty
+              v-if="groups.length === 0"
+              size="sm"
+              :show-image="false"
+              title="未发现相似句子"
+              message="无需生成热力图"
+            />
             <div v-else>
-              <p class="sim-heatmap-hint">
-                <el-icon :size="13"><InfoFilled/></el-icon>
-                展示前 {{ heatmapSentences.length }} 个句子的关联矩阵，颜色越深相似度越高
-              </p>
+              <VAlert
+                color="info"
+                :closable="false"
+                class="mb-3"
+                :title="`展示前 ${heatmapSentences.length} 个句子的关联矩阵，颜色越深相似度越高`"
+              />
               <VChart
                 v-if="heatmapOption"
                 :option="heatmapOption"
@@ -289,48 +289,67 @@
     </VCard>
 
     <!-- 检查中 -->
-    <VCard v-else-if="latestLog && latestLog.spec.status === 'RUNNING'" :body-class="['!p-0']">
-      <div class="sim-loading">
-        <el-icon :size="32" class="is-loading rose-icon"><Loading/></el-icon>
-        <p class="sim-loading-text">正在执行相似度检查...</p>
+    <VCard v-else-if="latestLog && latestLog.spec.status === 'RUNNING'">
+      <div class="flex flex-col items-center gap-3 py-12">
+        <VLoading/>
+        <p class="text-sm text-foreground-secondary">正在执行相似度检查...</p>
       </div>
     </VCard>
 
     <!-- 检查失败 -->
-    <VCard v-else-if="latestLog && latestLog.spec.status === 'FAILED'" :body-class="['!p-0']">
-      <div class="sim-loading">
-        <el-icon :size="32" color="#ef4444"><CircleCloseFilled/></el-icon>
-        <p class="sim-loading-text">检查失败：{{ latestLog.spec.errorMessage || '未知错误' }}</p>
-        <VButton size="sm" type="secondary" class="sim-retry-btn" @click="handleTriggerCheck">重新检查</VButton>
-      </div>
-    </VCard>
+    <VAlert
+      v-else-if="latestLog && latestLog.spec.status === 'FAILED'"
+      color="danger"
+      :closable="false"
+      title="检查失败"
+      :description="latestLog.spec.errorMessage || '未知错误'"
+    >
+      <template #actions>
+        <VButton
+          size="sm"
+          color="danger"
+          variant="outline"
+          :loading="triggering"
+          @click="handleTriggerCheck"
+        >
+          重新检查
+        </VButton>
+      </template>
+    </VAlert>
 
     <!-- 无检查记录 -->
-    <VCard v-else :body-class="['!p-0']">
-      <div class="sim-empty-state">
-        <el-icon :size="48" color="#d1d5db"><Search/></el-icon>
-        <p class="sim-empty-state-title">暂无检查结果</p>
-        <p class="sim-empty-state-desc">点击上方「立即检查」按钮，对所有句子进行相似度比对</p>
-      </div>
+    <VCard v-else>
+      <VEmpty
+        size="sm"
+        :show-image="false"
+        title="暂无检查结果"
+        message="点击上方「立即检查」按钮，对所有句子进行相似度比对"
+      />
     </VCard>
   </div>
 </template>
 
 <script setup lang="ts">
-import {Dialog, VButton, VCard, VTag,} from '@halo-dev/components'
 import {
-  CircleCheckFilled,
-  CircleCloseFilled,
-  Connection,
-  Delete,
-  Histogram,
-  InfoFilled,
-  Loading,
-  Search,
-} from '@element-plus/icons-vue'
-import {computed, onMounted, onUnmounted, ref} from 'vue'
+  Dialog,
+  IconDashboard,
+  IconDeleteBin,
+  IconLink,
+  IconSearch,
+  VAlert,
+  VButton,
+  VCard,
+  VDescription,
+  VDescriptionItem,
+  VEmpty,
+  VLoading,
+  VSegmentedControl,
+  VStatusDot,
+  VTag,
+  VPagination,
+} from '@halo-dev/components'
+import {computed, markRaw, onMounted, onUnmounted, ref} from 'vue'
 import {axiosInstance} from '@halo-dev/api-client'
-import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import VChart from 'vue-echarts'
 import {use} from 'echarts/core'
 import {HeatmapChart} from 'echarts/charts'
@@ -406,10 +425,18 @@ interface SimilarityCheckLogList {
 
 // ============== 状态 ==============
 const checkAlgorithm = ref('COSINE')
+const algorithmOptions = [
+  {value: 'COSINE', label: '余弦（TF-IDF）'},
+  {value: 'JACCARD', label: 'Jaccard'},
+]
 const checkThreshold = ref(0.8)
 const triggering = ref(false)
 const latestLog = ref<SimilarityCheckLog | null>(null)
 const viewMode = ref<'group' | 'heatmap'>('group')
+const viewModeOptions = [
+  {value: 'group', label: '分组', icon: markRaw(IconLink)},
+  {value: 'heatmap', label: '热力图', icon: markRaw(IconDashboard)},
+]
 
 // 分组数据
 const groups = ref<SimilarityGroup[]>([])
@@ -567,16 +594,6 @@ const fetchGroups = async () => {
   } finally {
     groupLoading.value = false
   }
-}
-
-const onGroupPageChange = (newPage: number) => {
-  groupPage.value = newPage
-  fetchGroups()
-}
-
-const onGroupSizeChange = () => {
-  groupPage.value = 1
-  fetchGroups()
 }
 
 // ==================== 检查触发 ====================
@@ -775,10 +792,25 @@ const getStatusLabel = (status: string): string => {
   }
 }
 
-const getSimLevel = (sim: number): string => {
-  if (sim >= 0.9) return 'level-high'
-  if (sim >= 0.7) return 'level-mid'
-  return 'level-low'
+const getStatusColor = (status: string): 'success' | 'warning' | 'danger' => {
+  switch (status) {
+    case 'RUNNING': return 'warning'
+    case 'SUCCESS': return 'success'
+    case 'FAILED': return 'danger'
+    default: return 'warning'
+  }
+}
+
+const getSimTextClass = (sim: number): string => {
+  if (sim >= 0.9) return 'text-danger'
+  if (sim >= 0.7) return 'text-warning'
+  return 'text-info'
+}
+
+const getSimBarClass = (sim: number): string => {
+  if (sim >= 0.9) return 'bg-danger'
+  if (sim >= 0.7) return 'bg-warning'
+  return 'bg-info'
 }
 
 // ==================== 生命周期 ====================
@@ -799,11 +831,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
-@use '../styles/variables.scss' as *;
 /* ============================ 基础 ============================ */
-.rose-icon {
-  color: $rose-500;
-}
 .sim-page {
   display: flex;
   flex-direction: column;
@@ -812,62 +840,8 @@ onUnmounted(() => {
 
 /* ============================ 控制面板 ============================ */
 .sim-panel {
-  background: #fff;
-  border: 1px solid #f0f0f0;
-  border-radius: 10px;
-  padding: 20px 24px;
-}
-
-.sim-panel-header {
-  margin-bottom: 16px;
-}
-
-.sim-panel-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.sim-panel-title-text {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
-}
-
-.sim-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 10px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.sim-status-pill-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-
-.sim-status-pill.is-running { background: #fef3c7; color: #92400e; }
-.sim-status-pill.is-running .sim-status-pill-dot { background: #f59e0b; animation: sim-pulse 1.5s ease-in-out infinite; }
-.sim-status-pill.is-success { background: #d1fae5; color: #065f46; }
-.sim-status-pill.is-success .sim-status-pill-dot { background: #10b981; }
-.sim-status-pill.is-failed { background: #fee2e2; color: #991b1b; }
-.sim-status-pill.is-failed .sim-status-pill-dot { background: #ef4444; }
-
-@keyframes sim-pulse {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
-  50% { opacity: 0.6; box-shadow: 0 0 0 5px rgba(245, 158, 11, 0); }
-}
-
-.sim-panel-desc {
-  margin-top: 4px;
-  font-size: 13px;
-  color: #6b7280;
-  line-height: 1.4;
+  --v-card-padding-x: 24px;
+  --v-card-padding-y: 20px;
 }
 
 .sim-panel-controls {
@@ -889,41 +863,30 @@ onUnmounted(() => {
 }
 
 .sim-field-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: #6b7280;
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.sim-threshold-tag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 30px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: $rose-500;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.sim-field-select {
-  width: 200px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-color-foreground-muted);
 }
 
 .sim-slider-wrap {
   padding: 0 4px;
 }
 
-.sim-trigger-btn {
-  margin-left: auto;
-  border-radius: 8px;
+.sim-slider {
+  width: 100%;
+  margin: 10px 0;
+  accent-color: var(--ui-color-primary);
+  cursor: pointer;
 }
 
-/* 进度条 */
+.sim-trigger-btn {
+  margin-left: auto;
+}
+
+/* 检查进度 */
 .sim-progress {
   display: flex;
   align-items: center;
@@ -931,25 +894,30 @@ onUnmounted(() => {
   margin-top: 14px;
   padding: 8px 12px;
   border-radius: 8px;
-  background: #fff5f5;
+  background: color-mix(in oklab, var(--ui-color-primary) 8%, transparent);
 }
 
 .sim-progress-track {
+  position: relative;
   flex: 1;
   height: 3px;
   border-radius: 2px;
-  background: #fce7f3;
+  background: color-mix(in oklab, var(--ui-color-primary) 15%, transparent);
   overflow: hidden;
-  position: relative;
 }
 
 .sim-progress-fill {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, $rose-500, #f43f5e, $rose-500);
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--ui-color-primary),
+    color-mix(in oklab, var(--ui-color-primary) 60%, white),
+    var(--ui-color-primary)
+  );
   background-size: 200% 100%;
   animation: sim-shimmer 1.5s linear infinite;
-  border-radius: 2px;
 }
 
 @keyframes sim-shimmer {
@@ -959,496 +927,8 @@ onUnmounted(() => {
 
 .sim-progress-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--ui-color-foreground-muted);
   white-space: nowrap;
-}
-
-/* ============================ 指标栏 ============================ */
-.sim-stats {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0;
-  background: #fff;
-  border: 1px solid #f0f0f0;
-  border-radius: 10px;
-  padding: 14px 24px;
-}
-
-.sim-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 20px;
-}
-
-.sim-stat:first-child {
-  padding-left: 0;
-}
-
-.sim-stat-divider {
-  width: 1px;
-  height: 28px;
-  background: #f0f0f0;
-}
-
-.sim-stat-label {
-  font-size: 11px;
-  color: #9ca3af;
-  white-space: nowrap;
-}
-
-.sim-stat-value {
-  font-size: 18px;
-  font-weight: 700;
-  color: #111827;
-  line-height: 1.2;
-}
-
-.sim-stat-value--sm {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.sim-stat-value.is-alert { color: #e11d48; }
-.sim-stat-value.is-ok { color: #10b981; }
-
-.sim-stat--time {
-  margin-left: auto;
-}
-
-/* ============================ 卡片头 ============================ */
-.sim-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  gap: 12px;
-  padding: 14px 16px;
-}
-
-.sim-section-title-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.sim-section-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #111827;
-}
-
-.sim-result-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.sim-result-badge.is-alert { background: #fef2f2; color: #e11d48; }
-.sim-result-badge.is-ok { background: #ecfdf5; color: #10b981; }
-
-/* ============================ Tab 切换 ============================ */
-.sim-tabs {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 8px;
-  background: #f5f5f5;
-  gap: 2px;
-}
-
-.sim-tab {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 12px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #6b7280;
-  border-radius: 6px;
-  transition: all 0.15s;
-  cursor: pointer;
-  border: none;
-  background: transparent;
-}
-
-.sim-tab:hover { color: #374151; }
-
-.sim-tab.active {
-  background: #fff;
-  color: $rose-500;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-
-/* ============================ 结果区域 ============================ */
-.sim-results {
-  padding: 0 16px 16px;
-}
-
-.sim-heatmap-wrap {
-  min-height: 160px;
-}
-
-/* ============================ 空状态 ============================ */
-.sim-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 40px 20px;
-}
-
-.sim-empty-text {
-  margin-top: 10px;
-  font-size: 13px;
-  color: #6b7280;
-}
-
-/* 无检查记录的引导空状态 */
-.sim-empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 56px 20px;
-}
-
-.sim-empty-state-title {
-  margin-top: 14px;
-  font-size: 15px;
-  font-weight: 600;
-  color: #374151;
-}
-
-.sim-empty-state-desc {
-  margin-top: 6px;
-  font-size: 13px;
-  color: #9ca3af;
-}
-
-/* ============================ 相似度条（sim-pct 和 sim-fill 在分组视图中复用） ============================ */
-.sim-sim-fill {
-  height: 100%;
-  border-radius: 2px;
-  transition: width 0.3s ease;
-}
-
-.sim-sim-fill.level-high { background: #e11d48; }
-.sim-sim-fill.level-mid { background: #f59e0b; }
-.sim-sim-fill.level-low { background: #60a5fa; }
-
-.sim-sim-pct {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.sim-sim-pct.level-high { color: #e11d48; }
-.sim-sim-pct.level-mid { color: #d97706; }
-.sim-sim-pct.level-low { color: #2563eb; }
-
-/* ============================ 操作按钮 ============================ */
-.sim-act {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px 5px;
-  border-radius: 5px;
-  color: #9ca3af;
-  transition: all 0.15s;
-  cursor: pointer;
-  border: none;
-  background: transparent;
-  font-size: 12px;
-}
-
-.sim-act:hover { background: #f5f5f5; }
-.sim-act--del:hover { background: #fef2f2; color: #ef4444; }
-
-/* ============================ 分组视图 ============================ */
-.sim-group-wrap {
-  min-height: 160px;
-}
-
-.sim-group-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 0 12px;
-  flex-wrap: wrap;
-}
-
-.sim-group-toolbar-info {
-  font-size: 13px;
-  color: #6b7280;
-}
-
-.sim-group-toolbar-info strong {
-  color: #111827;
-}
-
-.sim-group-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 4px 0;
-}
-
-.sim-group-card {
-  border: 1px solid #f0f0f0;
-  border-radius: 10px;
-  overflow: hidden;
-  transition: border-color 0.15s;
-}
-
-.sim-group-card:hover {
-  border-color: #fda4af;
-}
-
-/* 最优句子 */
-.sim-group-hub {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px 14px;
-  background: #fdf2f4;
-  border-bottom: 1px solid #fce7f3;
-}
-
-.sim-group-num {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: $rose-500;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.sim-best-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: linear-gradient(135deg, #f43f5e, #e11d48);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  flex-shrink: 0;
-  margin-top: 4px;
-}
-
-.sim-group-hub-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.sim-group-hub-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.sim-group-hub-text {
-  font-size: 14px;
-  font-weight: 600;
-  color: #881337;
-  line-height: 1.5;
-  flex: 1;
-  min-width: 0;
-}
-
-.sim-group-hub-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: #fecdd3;
-  color: #9f1239;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.sim-group-hub-meta {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.sim-group-score {
-  font-size: 11px;
-  font-weight: 600;
-  color: #e11d48;
-  background: #fff1f2;
-  padding: 1px 6px;
-  border-radius: 4px;
-  white-space: nowrap;
-}
-
-.sim-group-score--sub {
-  color: #9ca3af;
-  background: #f9fafb;
-}
-
-/* 已发布标签 */
-:deep(.sim-tag-published) {
-  --tag-color: #059669;
-  --tag-border-color: #a7f3d0;
-  --tag-bg-color: #ecfdf5;
-}
-
-/* 相似项列表 */
-.sim-group-items {
-  display: flex;
-  flex-direction: column;
-}
-
-.sim-group-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
-  border-bottom: 1px solid #fafafa;
-  transition: background-color 0.12s;
-}
-
-.sim-group-item:last-child {
-  border-bottom: none;
-}
-
-.sim-group-item:hover {
-  background: #fff5f5;
-}
-
-.sim-group-item-left {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.sim-group-item-text {
-  font-size: 13px;
-  color: #374151;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.sim-group-item-meta {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.sim-group-item-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.sim-group-item-bar {
-  width: 60px;
-  height: 4px;
-  border-radius: 2px;
-  background: #f0f0f0;
-  overflow: hidden;
-}
-
-/* 组底部统计 */
-.sim-group-footer {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 8px 14px;
-  background: #fafafa;
-  border-top: 1px solid #f5f5f5;
-  font-size: 12px;
-  color: #9ca3af;
-}
-
-.sim-group-footer strong {
-  color: #374151;
-  font-weight: 600;
-}
-
-/* 分页 */
-.sim-pagination {
-  display: flex;
-  justify-content: center;
-  padding: 12px 0 4px;
-}
-
-/* ============================ 热力图 ============================ */
-.sim-heatmap-hint {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 10px;
-  font-size: 12px;
-  color: #9ca3af;
-}
-
-/* ============================ 加载/失败 ============================ */
-.sim-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 48px 20px;
-}
-
-.sim-loading-text {
-  margin-top: 12px;
-  font-size: 14px;
-  color: #6b7280;
-}
-
-.sim-retry-btn {
-  margin-top: 16px;
-}
-
-/* ============================ Element Plus 覆盖 ============================ */
-:deep(.el-slider__runway) {
-  margin: 10px 0;
-  height: 4px;
-  background: #fce7f3;
-}
-
-:deep(.el-slider__bar) {
-  background: $rose-500;
-  height: 4px;
-}
-
-:deep(.el-slider__button) {
-  border-color: $rose-500;
-  width: 14px;
-  height: 14px;
-}
-
-:deep(.el-select__wrapper) {
-  border-radius: 8px;
 }
 
 /* ============================ 过渡 ============================ */
@@ -1471,20 +951,10 @@ onUnmounted(() => {
 .sim-slide-leave-to { opacity: 0; transform: translateX(-10px); }
 
 /* ============================ 响应式 ============================ */
-@media (max-width: 1024px) {
-  .sim-stat--time {
-    margin-left: 0;
-    padding-left: 0;
-  }
-
-  .sim-stat--time::before {
-    display: none;
-  }
-}
-
 @media (max-width: 768px) {
   .sim-panel {
-    padding: 16px;
+    --v-card-padding-x: 16px;
+    --v-card-padding-y: 16px;
   }
 
   .sim-panel-controls {
@@ -1493,7 +963,6 @@ onUnmounted(() => {
     gap: 12px;
   }
 
-  .sim-field-select,
   .sim-field--grow {
     width: 100%;
     max-width: none;
@@ -1502,53 +971,6 @@ onUnmounted(() => {
   .sim-trigger-btn {
     margin-left: 0;
     width: 100%;
-  }
-
-  .sim-stats {
-    padding: 12px 16px;
-    gap: 8px;
-  }
-
-  .sim-stat {
-    padding: 0 10px;
-  }
-
-  .sim-stat-divider {
-    display: none;
-  }
-
-  .sim-stat-value {
-    font-size: 15px;
-  }
-
-  .sim-section-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .sim-tabs {
-    width: 100%;
-  }
-
-  .sim-tab {
-    flex: 1;
-    justify-content: center;
-  }
-}
-
-@media (max-width: 480px) {
-  .sim-panel-title-text {
-    font-size: 15px;
-  }
-
-  .sim-stats {
-    flex-wrap: wrap;
-  }
-
-  .sim-stat {
-    flex: 1 1 40%;
-    padding: 6px 8px;
   }
 }
 </style>

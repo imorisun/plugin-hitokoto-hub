@@ -209,7 +209,7 @@ describe('useBatchSelection - 清空与清理', () => {
 describe('useBatchSelection - resetWatch 自动重置', () => {
   it('resetWatch 依赖变化时自动清空选择', async () => {
     const page = ref(1);
-    const {items, selection} = setup(['a', 'b'], [page]);
+    const {selection} = setup(['a', 'b'], [page]);
     selection.selectAllOnPage();
     expect(selection.selectedCount.value).toBe(2);
     page.value = 2;

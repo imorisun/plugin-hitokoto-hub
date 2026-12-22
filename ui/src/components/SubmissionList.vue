@@ -1,35 +1,27 @@
 <template>
-  <VCard :body-class="['!p-0']">
+  <VCard flush>
     <template #header>
       <div class="sentence-card-header">
         <div class="min-w-0">
-          <div class="text-base font-semibold text-gray-900">访客提交审核</div>
-          <div class="mt-0.5 text-xs text-gray-500">
+          <div class="text-base font-semibold text-foreground">访客提交审核</div>
+          <div class="mt-0.5 text-xs text-foreground-muted">
             待审核 {{ pendingCount }} 条 · 共 {{ total }} 条记录
           </div>
         </div>
         <div class="flex shrink-0 items-center gap-2">
-          <el-select
+          <VFilterDropdown
                   v-model="statusFilter"
-                  placeholder="状态筛选"
-                  clearable
-                  size="small"
-                  style="width: 140px"
-                  @change="handleStatusChange"
-          >
-            <el-option label="全部" value=""/>
-            <el-option label="待审核" value="PENDING"/>
-            <el-option label="已通过" value="APPROVED"/>
-            <el-option label="已拒绝" value="REJECTED"/>
-          </el-select>
-          <button
-                  v-tooltip="'刷新'"
-                  class="group rounded p-1 hover:bg-gray-200"
-                  type="button"
-                  @click="fetchSubmissions"
-          >
-            <IconRefreshLine class="h-4 w-4 text-gray-600 group-hover:text-gray-900"/>
-          </button>
+                  label="状态"
+                  show-clear-option
+                  clear-label="全部"
+                  :options="statusFilterOptions"
+                  @select="handleStatusChange"
+          />
+          <VButton label="刷新" variant="ghost" shape="circle" size="sm" @click="fetchSubmissions">
+            <template #icon>
+              <IconRefreshLine/>
+            </template>
+          </VButton>
         </div>
       </div>
     </template>
@@ -40,10 +32,12 @@
       </div>
       <VEmpty
               v-else-if="submissions.length === 0"
+              size="sm"
+              :show-image="false"
               title="暂无提交"
               message="访客提交的句子会在此显示，您可以审核后决定是否加入句子库"
       />
-      <el-scrollbar v-else max-height="600px">
+      <div v-else class="max-h-[600px] overflow-y-auto">
         <VEntityContainer>
           <VEntity v-for="submission in submissions" :key="submission.metadata.name">
             <template #start>
@@ -51,21 +45,21 @@
                 <template #title>
                   <span
                           :title="submission.spec.content"
-                          class="submission-content block truncate whitespace-normal wrap-break-word text-sm font-medium text-gray-900"
+                          class="submission-content block truncate whitespace-normal wrap-break-word text-sm font-medium text-foreground"
                           @click="handleDetail(submission)"
                   >
                     {{ submission.spec.content }}
                   </span>
                 </template>
                 <template #description>
-                  <div class="flex flex-wrap items-center gap-1 text-gray-500">
-                    <VTag>作者：{{ submission.spec.author || '匿名' }}</VTag>
-                    <VTag>来源：{{ submission.spec.source || '未知' }}</VTag>
-                    <VTag>分类：{{ getCategoryName(submission.spec.categoryName) }}</VTag>
-                    <VTag v-if="submission.spec.submitterName">
+                  <div class="flex flex-wrap items-center gap-1 text-foreground-muted">
+                    <VTag size="sm" variant="soft">作者：{{ submission.spec.author || '匿名' }}</VTag>
+                    <VTag size="sm" variant="soft">来源：{{ submission.spec.source || '未知' }}</VTag>
+                    <VTag size="sm" variant="soft">分类：{{ getCategoryName(submission.spec.categoryName) }}</VTag>
+                    <VTag v-if="submission.spec.submitterName" size="sm" variant="soft">
                       提交者：{{ submission.spec.submitterName }}
                     </VTag>
-                    <VTag>IP：{{ submission.spec.submitterIp || '-' }}</VTag>
+                    <VTag size="sm" variant="soft">IP：{{ submission.spec.submitterIp || '-' }}</VTag>
                   </div>
                 </template>
               </VEntityField>
@@ -73,7 +67,7 @@
             <template #end>
               <VEntityField>
                 <template #description>
-                  <span class="text-xs text-gray-500">
+                  <span class="text-xs text-foreground-muted">
                     {{ formatTime(submission.metadata.creationTimestamp) }}
                   </span>
                 </template>
@@ -83,21 +77,21 @@
                   <VStatusDot
                           v-if="isDeleting(submission)"
                           animate
-                          state="warning"
+                          color="warning"
                           text="删除中"
                   />
-                  <el-tag
+                  <VTag
                           v-else
-                          :type="getStatusType(submission.spec.status)"
-                          size="small"
+                          :color="getStatusColor(submission.spec.status)"
+                          size="sm"
                   >
                     {{ getStatusLabel(submission.spec.status) }}
-                  </el-tag>
+                  </VTag>
                 </template>
               </VEntityField>
               <VEntityField v-if="submission.spec.reviewedBy">
                 <template #description>
-                  <span class="text-xs text-gray-500">
+                  <span class="text-xs text-foreground-muted">
                     {{ submission.spec.reviewedBy }}
                   </span>
                 </template>
@@ -113,7 +107,7 @@
             </template>
           </VEntity>
         </VEntityContainer>
-      </el-scrollbar>
+      </div>
     </div>
     <div class="sentence-list-pagination">
       <VPagination
@@ -134,10 +128,10 @@
             :width="560"
     >
       <div class="form-modal-body">
-        <div class="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <div class="mb-1 text-xs text-gray-500">原始提交内容（供参考）</div>
-          <div class="text-sm text-gray-700">{{ reviewingSubmission?.spec.content }}</div>
-          <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-gray-600">
+        <div class="mb-3 rounded-lg border border-border bg-surface-subtle p-3">
+          <div class="mb-1 text-xs text-foreground-muted">原始提交内容（供参考）</div>
+          <div class="text-sm text-foreground-secondary">{{ reviewingSubmission?.spec.content }}</div>
+          <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-foreground-secondary">
             <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
               作者：{{ reviewingSubmission?.spec.author || '匿名' }}
             </span>
@@ -191,7 +185,8 @@
         <div class="modal-footer">
           <VButton @click="showApproveModal = false">取消</VButton>
           <VButton
-                  type="secondary"
+                  color="neutral"
+                  variant="solid"
                   :loading="reviewing"
                   @click="handleSubmitApprove"
           >
@@ -208,11 +203,11 @@
             :width="520"
     >
       <div class="form-modal-body">
-        <div class="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <div class="text-sm font-medium text-gray-900">
+        <div class="mb-4 rounded-lg border border-border bg-surface-subtle p-3">
+          <div class="text-sm font-medium text-foreground">
             {{ reviewingSubmission?.spec.content }}
           </div>
-          <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-gray-600">
+          <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-foreground-secondary">
             <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
               作者：{{ reviewingSubmission?.spec.author || '匿名' }}
             </span>
@@ -236,7 +231,7 @@
         <div class="modal-footer">
           <VButton @click="showRejectModal = false">取消</VButton>
           <VButton
-                  type="danger"
+                  color="danger"
                   :loading="reviewing"
                   @click="handleSubmitReject"
           >
@@ -253,9 +248,9 @@
             :width="560"
     >
       <div v-if="detailSubmission" class="form-modal-body">
-        <div class="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <div class="text-sm font-medium text-gray-900">{{ detailSubmission.spec.content }}</div>
-          <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-gray-600">
+        <div class="mb-3 rounded-lg border border-border bg-surface-subtle p-3">
+          <div class="text-sm font-medium text-foreground">{{ detailSubmission.spec.content }}</div>
+          <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-foreground-secondary">
             <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
               作者：{{ detailSubmission.spec.author || '匿名' }}
             </span>
@@ -267,9 +262,9 @@
               分类：{{ getCategoryName(detailSubmission.spec.categoryName) }}
             </span>
             <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
-              <el-tag :type="getStatusType(detailSubmission.spec.status)" size="small" style="border:none;font-weight:500;">
+              <VTag :color="getStatusColor(detailSubmission.spec.status)" size="sm">
                 {{ getStatusLabel(detailSubmission.spec.status) }}
-              </el-tag>
+              </VTag>
             </span>
           </div>
         </div>
@@ -321,14 +316,15 @@
         <div class="modal-footer">
           <VButton
                   v-if="canManage && detailSubmission?.spec.status === 'PENDING'"
-                  type="danger"
+                  color="danger"
                   @click="handleDetailReject"
           >
             拒绝
           </VButton>
           <VButton
                   v-if="canManage && detailSubmission?.spec.status === 'PENDING'"
-                  type="secondary"
+                  color="neutral"
+                  variant="solid"
                   @click="handleDetailApprove"
           >
             通过
@@ -351,11 +347,13 @@ import {
   VEntity,
   VEntityContainer,
   VEntityField,
+  VFilterDropdown,
   VLoading,
   VModal,
   VPagination,
   VStatusDot,
   VTag,
+  type FilterDropdownValue,
 } from '@halo-dev/components'
 import {utils} from '@halo-dev/ui-shared'
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue'
@@ -400,7 +398,12 @@ const size = ref(20)
 const total = ref(0)
 const loading = ref(false)
 const submissions = ref<SentenceSubmission[]>([])
-const statusFilter = ref('')
+const statusFilter = ref<FilterDropdownValue>()
+const statusFilterOptions = [
+  {label: '待审核', value: 'PENDING'},
+  {label: '已通过', value: 'APPROVED'},
+  {label: '已拒绝', value: 'REJECTED'},
+]
 const categories = ref<any[]>([])
 const canManage = computed(() => utils.permission.has(['plugin:hitokoto-hub:manage']))
 
@@ -671,7 +674,7 @@ const formatTime = (timestamp?: string): string => {
   }
 }
 
-const getStatusType = (status: string): 'success' | 'warning' | 'danger' | 'info' => {
+const getStatusColor = (status: string): 'success' | 'warning' | 'danger' | 'info' => {
   switch (status) {
     case 'APPROVED':
       return 'success'
@@ -714,7 +717,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
-@use '../styles/variables.scss' as *;
 .sentence-card-header {
   display: flex;
   flex: 1 1 auto;
@@ -727,12 +729,7 @@ onUnmounted(() => {
 
 .sentence-list-pagination {
   padding: 12px 16px;
-  border-top: 1px solid #eaecf0;
-}
-
-:deep(.el-tag) {
-  border: none;
-  font-weight: 500;
+  border-top: 1px solid var(--ui-color-border);
 }
 
 .form-modal-body {
@@ -751,7 +748,7 @@ onUnmounted(() => {
 }
 
 .submission-content:hover {
-  color: $rose-500;
+  color: var(--ui-color-primary);
 }
 
 .detail-grid {
@@ -769,13 +766,13 @@ onUnmounted(() => {
 
 .detail-item-label {
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--ui-color-foreground-muted);
   letter-spacing: 0.02em;
 }
 
 .detail-item-value {
   font-size: 13px;
-  color: #374151;
+  color: var(--ui-color-foreground-secondary);
   word-break: break-all;
 }
 
@@ -783,20 +780,20 @@ onUnmounted(() => {
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
+  background: var(--ui-color-surface-subtle);
+  border: 1px solid var(--ui-color-border);
 }
 
 .detail-note-label {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--ui-color-foreground-muted);
   font-weight: 500;
   margin-bottom: 4px;
 }
 
 .detail-note-text {
   font-size: 13px;
-  color: #4b5563;
+  color: var(--ui-color-foreground-secondary);
   line-height: 1.6;
   word-break: break-all;
 }

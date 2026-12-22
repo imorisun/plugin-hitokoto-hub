@@ -1,1 +1,23 @@
 @import 'tailwindcss';
+
+/* 将 Halo Console 设计变量映射为 Tailwind 颜色令牌，保证插件界面与官方后台视觉一致 */
+@theme {
+  --color-background: var(--ui-color-background);
+  --color-surface: var(--ui-color-surface);
+  --color-surface-subtle: var(--ui-color-surface-subtle);
+  --color-surface-muted: var(--ui-color-surface-muted);
+  --color-surface-elevated: var(--ui-color-surface-elevated);
+  --color-surface-hover: var(--ui-color-surface-hover);
+  --color-surface-selected: var(--ui-color-surface-selected);
+  --color-border: var(--ui-color-border);
+  --color-border-strong: var(--ui-color-border-strong);
+  --color-foreground: var(--ui-color-foreground);
+  --color-foreground-secondary: var(--ui-color-foreground-secondary);
+  --color-foreground-muted: var(--ui-color-foreground-muted);
+  --color-foreground-subtle: var(--ui-color-foreground-subtle);
+  --color-primary: var(--ui-color-primary);
+  --color-success: var(--ui-color-success);
+  --color-danger: var(--ui-color-danger);
+  --color-warning: var(--ui-color-warning);
+  --color-info: var(--ui-color-info);
+}

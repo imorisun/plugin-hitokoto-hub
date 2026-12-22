@@ -1,172 +1,127 @@
 <template>
-  <VCard :body-class="['!p-0']">
+  <VCard flush>
     <template #header>
       <div class="sentence-card-header">
         <div class="min-w-0">
-          <div class="text-base font-semibold text-gray-900">AI 生成日志</div>
-          <div class="mt-0.5 text-xs text-gray-500">
+          <div class="text-base font-semibold text-foreground">AI 生成日志</div>
+          <div class="mt-0.5 text-xs text-foreground-muted">
             共 {{ total }} 条记录
           </div>
         </div>
         <div class="flex shrink-0 items-center gap-2">
           <VButton
                   size="sm"
-                  type="primary"
+                  color="primary"
                   :loading="triggering"
                   @click="handleTriggerGenerate"
           >
             <template #icon>
-              <el-icon><MagicStick/></el-icon>
+              <IconMagic/>
             </template>
             立即生成
           </VButton>
-          <el-select
+          <VFilterDropdown
                   v-model="statusFilter"
-                  placeholder="状态筛选"
-                  clearable
-                  size="small"
-                  style="width: 140px"
-                  @change="handleStatusChange"
-          >
-            <el-option label="全部" value=""/>
-            <el-option label="进行中" value="RUNNING"/>
-            <el-option label="成功" value="SUCCESS"/>
-            <el-option label="部分成功" value="PARTIAL_SUCCESS"/>
-            <el-option label="失败" value="FAILED"/>
-          </el-select>
-          <button
-                  v-tooltip="'刷新'"
-                  class="group rounded p-1 hover:bg-gray-200"
-                  type="button"
-                  @click="fetchLogs"
-          >
-            <IconRefreshLine class="h-4 w-4 text-gray-600 group-hover:text-gray-900"/>
-          </button>
+                  label="状态"
+                  show-clear-option
+                  clear-label="全部"
+                  :options="statusFilterOptions"
+                  @select="handleStatusChange"
+          />
+          <VButton label="刷新" variant="ghost" shape="circle" size="sm" @click="fetchLogs">
+            <template #icon>
+              <IconRefreshLine/>
+            </template>
+          </VButton>
         </div>
       </div>
     </template>
 
     <div>
-      <div v-if="loading" class="flex items-center justify-center py-20">
-        <VLoading/>
-      </div>
-      <VEmpty
-              v-else-if="logs.length === 0"
-              title="暂无日志"
-              message="AI 生成句子后会在此显示记录"
-      />
-      <el-scrollbar v-else max-height="600px">
-        <el-table
-                :data="logs"
-                style="width: 100%"
-                :stripe="true"
-                table-layout="auto"
-        >
-          <el-table-column label="时间">
-            <template #default="{ row }">
-              <span class="text-sm text-gray-600">
-                {{ formatTime(row.metadata.creationTimestamp) }}
-              </span>
-            </template>
-          </el-table-column>
-          <el-table-column label="主题">
-            <template #default="{ row }">
-              <el-tooltip
-                      :content="row.spec.topic || '-'"
-                      placement="top"
-                      :disabled="!row.spec.topic"
-              >
-                <span class="log-cell-ellipsis text-sm font-medium text-gray-900">
-                  {{ row.spec.topic || '-' }}
-                </span>
-              </el-tooltip>
-            </template>
-          </el-table-column>
-          <el-table-column label="模型">
-            <template #default="{ row }">
-              <el-tooltip
-                      :content="row.spec.modelName || '-'"
-                      placement="top"
-                      :disabled="!row.spec.modelName"
-              >
-                <span class="log-cell-ellipsis text-sm text-gray-600">
-                  {{ row.spec.modelName || '-' }}
-                </span>
-              </el-tooltip>
-            </template>
-          </el-table-column>
-          <el-table-column label="分类" min-width="100">
-            <template #default="{ row }">
-              <el-tooltip
-                      :content="getCategoryName(row.spec.categoryName)"
-                      placement="top"
-                      :disabled="!row.spec.categoryName"
-              >
-                <span class="log-cell-ellipsis text-sm text-gray-600">
-                  {{ getCategoryName(row.spec.categoryName) }}
-                </span>
-              </el-tooltip>
-            </template>
-          </el-table-column>
-          <el-table-column label="请求/成功/失败">
-            <template #default="{ row }">
-              <div class="flex items-center gap-1.5 text-sm">
-                <span class="text-gray-500">{{ row.spec.requestCount }}</span>
-                <span class="text-gray-300">/</span>
-                <span class="font-medium text-green-600">{{ row.spec.successCount }}</span>
-                <span class="text-gray-300">/</span>
-                <span class="font-medium text-red-600">{{ row.spec.failedCount }}</span>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column label="耗时">
-            <template #default="{ row }">
-              <span class="text-sm text-gray-600">{{ formatDuration(row.spec.durationMs) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="自动发布">
-            <template #default="{ row }">
-              <el-tag :type="row.spec.autoPublish ? 'success' : 'info'" size="small">
-                {{ row.spec.autoPublish ? '是' : '否' }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="状态">
-            <template #default="{ row }">
-              <VStatusDot
-                      v-if="isDeleting(row)"
-                      animate
-                      state="warning"
-                      text="删除中"
-              />
-              <el-tag
-                      v-else
-                      :type="getStatusType(row.spec.status)"
-                      size="small"
-              >
-                {{ getStatusLabel(row.spec.status) }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="80" fixed="right">
-            <template #default="{ row }">
-              <el-dropdown trigger="click" @command="(cmd: string) => handleRowAction(cmd, row)">
-                <button class="flex items-center justify-center rounded p-1 hover:bg-gray-100" type="button">
-                  <IconMore class="h-4 w-4 text-gray-600"/>
-                </button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item command="detail">查看详情</el-dropdown-item>
-                    <el-dropdown-item command="delete" divided>
-                      <span class="text-red-500">删除</span>
-                    </el-dropdown-item>
-                  </el-dropdown-menu>
+      <VTable
+              :columns="logColumns"
+              :data="logs"
+              :row-key="getRowKey"
+              :loading="loading"
+              empty-text="暂无日志，AI 生成句子后会在此显示记录"
+              :ui="{ root: 'max-h-[600px] overflow-y-auto' }"
+              sticky
+      >
+          <template #cell-createdAt="{ row }">
+            <span class="text-sm text-foreground-secondary">
+              {{ formatTime(row.original.metadata.creationTimestamp) }}
+            </span>
+          </template>
+          <template #cell-topic="{ row }">
+            <span
+                    v-tooltip="{ content: row.original.spec.topic || '', disabled: !row.original.spec.topic }"
+                    class="log-cell-ellipsis text-sm font-medium text-foreground"
+            >
+              {{ row.original.spec.topic || '-' }}
+            </span>
+          </template>
+          <template #cell-modelName="{ row }">
+            <span
+                    v-tooltip="{ content: row.original.spec.modelName || '', disabled: !row.original.spec.modelName }"
+                    class="log-cell-ellipsis text-sm text-foreground-secondary"
+            >
+              {{ row.original.spec.modelName || '-' }}
+            </span>
+          </template>
+          <template #cell-category="{ row }">
+            <span
+                    v-tooltip="{ content: getCategoryName(row.original.spec.categoryName), disabled: !row.original.spec.categoryName }"
+                    class="log-cell-ellipsis text-sm text-foreground-secondary"
+            >
+              {{ getCategoryName(row.original.spec.categoryName) }}
+            </span>
+          </template>
+          <template #cell-counts="{ row }">
+            <div class="flex items-center gap-1.5 text-sm">
+              <span class="text-foreground-muted">{{ row.original.spec.requestCount }}</span>
+              <span class="text-foreground-subtle">/</span>
+              <span class="font-medium text-success">{{ row.original.spec.successCount }}</span>
+              <span class="text-foreground-subtle">/</span>
+              <span class="font-medium text-danger">{{ row.original.spec.failedCount }}</span>
+            </div>
+          </template>
+          <template #cell-duration="{ row }">
+            <span class="text-sm text-foreground-secondary">{{ formatDuration(row.original.spec.durationMs) }}</span>
+          </template>
+          <template #cell-autoPublish="{ row }">
+            <VTag :color="row.original.spec.autoPublish ? 'success' : 'neutral'" size="sm">
+              {{ row.original.spec.autoPublish ? '是' : '否' }}
+            </VTag>
+          </template>
+          <template #cell-status="{ row }">
+            <VStatusDot
+                    v-if="isDeleting(row.original)"
+                    animate
+                    color="warning"
+                    text="删除中"
+            />
+            <VTag
+                    v-else
+                    :color="getStatusColor(row.original.spec.status)"
+                    size="sm"
+            >
+              {{ getStatusLabel(row.original.spec.status) }}
+            </VTag>
+          </template>
+          <template #cell-actions="{ row }">
+            <VDropdown placement="bottom-end">
+              <VButton label="更多操作" variant="ghost" size="sm">
+                <template #icon>
+                  <IconMore/>
                 </template>
-              </el-dropdown>
-            </template>
-          </el-table-column>
-        </el-table>
-      </el-scrollbar>
+              </VButton>
+              <template #popper>
+                <VDropdownItem @click="handleRowAction('detail', row.original)">查看详情</VDropdownItem>
+                <VDropdownItem type="danger" @click="handleRowAction('delete', row.original)">删除</VDropdownItem>
+              </template>
+            </VDropdown>
+          </template>
+        </VTable>
     </div>
     <div class="sentence-list-pagination">
       <VPagination
@@ -187,77 +142,74 @@
             :width="640"
     >
       <div v-if="detailLog" class="form-modal-body">
-        <div class="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
+        <div class="mb-3 rounded-lg border border-border bg-surface-subtle p-3">
           <div class="grid grid-cols-2 gap-2 text-sm">
             <div>
-              <span class="text-gray-500">时间：</span>
-              <span class="text-gray-900">{{ formatTime(detailLog.metadata.creationTimestamp) }}</span>
+              <span class="text-foreground-muted">时间：</span>
+              <span class="text-foreground">{{ formatTime(detailLog.metadata.creationTimestamp) }}</span>
             </div>
             <div>
-              <span class="text-gray-500">状态：</span>
-              <el-tag :type="getStatusType(detailLog.spec.status)" size="small">
+              <span class="text-foreground-muted">状态：</span>
+              <VTag :color="getStatusColor(detailLog.spec.status)" size="sm">
                 {{ getStatusLabel(detailLog.spec.status) }}
-              </el-tag>
+              </VTag>
             </div>
             <div>
-              <span class="text-gray-500">主题：</span>
-              <span class="text-gray-900">{{ detailLog.spec.topic || '-' }}</span>
+              <span class="text-foreground-muted">主题：</span>
+              <span class="text-foreground">{{ detailLog.spec.topic || '-' }}</span>
             </div>
             <div>
-              <span class="text-gray-500">模型：</span>
-              <span class="text-gray-900">{{ detailLog.spec.modelName || '-' }}</span>
+              <span class="text-foreground-muted">模型：</span>
+              <span class="text-foreground">{{ detailLog.spec.modelName || '-' }}</span>
             </div>
             <div>
-              <span class="text-gray-500">分类：</span>
-              <span class="text-gray-900">{{ getCategoryName(detailLog.spec.categoryName) }}</span>
+              <span class="text-foreground-muted">分类：</span>
+              <span class="text-foreground">{{ getCategoryName(detailLog.spec.categoryName) }}</span>
             </div>
             <div>
-              <span class="text-gray-500">耗时：</span>
-              <span class="text-gray-900">{{ formatDuration(detailLog.spec.durationMs) }}</span>
+              <span class="text-foreground-muted">耗时：</span>
+              <span class="text-foreground">{{ formatDuration(detailLog.spec.durationMs) }}</span>
             </div>
             <div>
-              <span class="text-gray-500">请求/成功/失败：</span>
-              <span class="text-gray-900">
+              <span class="text-foreground-muted">请求/成功/失败：</span>
+              <span class="text-foreground">
                 {{ detailLog.spec.requestCount }} /
-                <span class="text-green-600">{{ detailLog.spec.successCount }}</span> /
-                <span class="text-red-600">{{ detailLog.spec.failedCount }}</span>
+                <span class="text-success">{{ detailLog.spec.successCount }}</span> /
+                <span class="text-danger">{{ detailLog.spec.failedCount }}</span>
               </span>
             </div>
             <div>
-              <span class="text-gray-500">自动发布：</span>
-              <span class="text-gray-900">{{ detailLog.spec.autoPublish ? '是' : '否' }}</span>
+              <span class="text-foreground-muted">自动发布：</span>
+              <span class="text-foreground">{{ detailLog.spec.autoPublish ? '是' : '否' }}</span>
             </div>
           </div>
         </div>
 
-        <div v-if="detailLog.spec.errorMessage" class="mb-3 rounded-lg border border-red-200 bg-red-50 p-3">
-          <div class="mb-1 text-xs text-red-500">错误信息</div>
-          <div class="text-sm text-red-700">{{ detailLog.spec.errorMessage }}</div>
+        <div v-if="detailLog.spec.errorMessage" class="mb-3 rounded-lg border border-danger/30 bg-danger/5 p-3">
+          <div class="mb-1 text-xs text-danger">错误信息</div>
+          <div class="text-sm text-danger">{{ detailLog.spec.errorMessage }}</div>
         </div>
 
-        <div class="rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <div class="mb-2 text-xs text-gray-500">AI 生成的源数据</div>
+        <div class="rounded-lg border border-border bg-surface-subtle p-3">
+          <div class="mb-2 text-xs text-foreground-muted">AI 生成的源数据</div>
           <div v-if="parsedGeneratedData.length > 0" class="space-y-2">
             <div
                     v-for="(item, index) in parsedGeneratedData"
                     :key="index"
-                    class="rounded-md border border-gray-200 bg-white p-2.5"
+                    class="rounded-md border border-border bg-white p-2.5"
             >
-              <div class="text-sm text-gray-900">{{ item.content || '-' }}</div>
-              <div class="mt-1 flex items-center gap-3 text-xs text-gray-500">
+              <div class="text-sm text-foreground">{{ item.content || '-' }}</div>
+              <div class="mt-1 flex items-center gap-3 text-xs text-foreground-muted">
                 <span>作者：{{ item.author || '匿名' }}</span>
                 <span>来源：{{ item.source || '未知' }}</span>
               </div>
             </div>
           </div>
-          <div v-else class="py-4 text-center text-sm text-gray-400">
+          <div v-else class="py-4 text-center text-sm text-foreground-subtle">
             无源数据（该日志可能生成失败或未保存源数据）
           </div>
         </div>
       </div>
-      <template #footer>
-
-      </template>
     </VModal>
   </VCard>
 </template>
@@ -265,17 +217,22 @@
 <script setup lang="ts">
 import {
   Dialog,
+  IconMagic,
   IconMore,
   IconRefreshLine,
   VButton,
   VCard,
-  VEmpty,
-  VLoading,
+  VDropdown,
+  VDropdownItem,
+  VFilterDropdown,
   VModal,
   VPagination,
   VStatusDot,
+  VTable,
+  VTag,
+  createTableColumnHelper,
+  type FilterDropdownValue,
 } from '@halo-dev/components'
-import {MagicStick} from '@element-plus/icons-vue'
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue'
 import {axiosInstance} from '@halo-dev/api-client'
 import {categoryCoreApiClient} from '@/api'
@@ -318,9 +275,30 @@ const size = ref(20)
 const total = ref(0)
 const loading = ref(false)
 const logs = ref<AiGenerateLog[]>([])
-const statusFilter = ref('')
+const statusFilter = ref<FilterDropdownValue>()
+const statusFilterOptions = [
+  {label: '进行中', value: 'RUNNING'},
+  {label: '成功', value: 'SUCCESS'},
+  {label: '部分成功', value: 'PARTIAL_SUCCESS'},
+  {label: '失败', value: 'FAILED'},
+]
 const triggering = ref(false)
 const categories = ref<any[]>([])
+
+const getRowKey = (row: AiGenerateLog) => row.metadata.name
+
+const logColumn = createTableColumnHelper<AiGenerateLog>()
+const logColumns = logColumn.columns([
+  logColumn.display({id: 'createdAt', header: '时间'}),
+  logColumn.display({id: 'topic', header: '主题'}),
+  logColumn.display({id: 'modelName', header: '模型'}),
+  logColumn.display({id: 'category', header: '分类', minSize: 100}),
+  logColumn.display({id: 'counts', header: '请求/成功/失败'}),
+  logColumn.display({id: 'duration', header: '耗时'}),
+  logColumn.display({id: 'autoPublish', header: '自动发布'}),
+  logColumn.display({id: 'status', header: '状态'}),
+  logColumn.display({id: 'actions', header: '操作', size: 80, meta: {align: 'right'}}),
+])
 
 // 详情弹窗状态
 const showDetailModal = ref(false)
@@ -517,13 +495,6 @@ const handleDelete = (log: AiGenerateLog) => {
   })
 }
 
-const handleDetailDelete = () => {
-  if (!detailLog.value) return
-  const log = detailLog.value
-  showDetailModal.value = false
-  handleDelete(log)
-}
-
 const formatTime = (timestamp: string): string => {
   if (!timestamp) return '-'
   try {
@@ -547,7 +518,7 @@ const formatDuration = (ms: number): string => {
   return `${(ms / 1000).toFixed(1)}s`
 }
 
-const getStatusType = (status: string): 'success' | 'warning' | 'danger' | 'info' => {
+const getStatusColor = (status: string): 'success' | 'warning' | 'danger' | 'info' => {
   switch (status) {
     case 'SUCCESS':
       return 'success'
@@ -612,33 +583,7 @@ onUnmounted(() => {
 
 .sentence-list-pagination {
   padding: 12px 16px;
-  border-top: 1px solid #eaecf0;
-}
-
-:deep(.el-table) {
-  border: none !important;
-  border-radius: 0;
-  overflow: hidden;
-}
-
-:deep(.el-table th.el-table__cell) {
-  background-color: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
-  padding: 0.75rem 1rem;
-}
-
-:deep(.el-table td.el-table__cell) {
-  border-bottom: 1px solid #f3f4f6;
-  padding: 0.75rem 1rem;
-}
-
-:deep(.el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell) {
-  background-color: #f9fafb;
-}
-
-:deep(.el-tag) {
-  border: none;
-  font-weight: 500;
+  border-top: 1px solid var(--ui-color-border);
 }
 
 .log-cell-ellipsis {

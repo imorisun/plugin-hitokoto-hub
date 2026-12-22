@@ -1,11 +1,11 @@
 <template>
   <div>
-    <VCard :body-class="['!p-0']">
+    <VCard flush>
       <template #header>
         <div class="sentence-card-header">
           <div class="min-w-0">
-            <div class="text-base font-semibold text-gray-900">句子管理</div>
-            <div class="mt-0.5 text-xs text-gray-500">
+            <div class="text-base font-semibold text-foreground">句子管理</div>
+            <div class="mt-0.5 text-xs text-foreground-muted">
               {{ activeCategoryName }} · 共 {{ total }} 条句子
             </div>
           </div>
@@ -18,11 +18,11 @@
             </VButton>
             <VButton size="sm" @click="showExportModal = true">
               <template #icon>
-                <el-icon :size="16"><Download /></el-icon>
+                <IconArrowDownCircleLine class="h-full w-full"/>
               </template>
               导出
             </VButton>
-            <VButton size="sm" type="secondary" @click="handleCreate">
+            <VButton size="sm" color="primary" @click="handleCreate">
               <template #icon>
                 <IconAddCircle class="h-full w-full"/>
               </template>
@@ -36,31 +36,30 @@
         <aside class="sentence-category-pane">
           <div class="sentence-category-pane__header">
             <div>
-              <div class="text-sm font-semibold text-gray-900">分类</div>
-              <div class="mt-0.5 text-xs text-gray-500">{{ categories.length }} 个分类</div>
+              <div class="text-sm font-semibold text-foreground">分类</div>
+              <div class="mt-0.5 text-xs text-foreground-muted">{{ categories.length }} 个分类</div>
             </div>
             <div class="flex items-center gap-1">
-              <button
+              <VButton
                       v-if="canManage"
-                      v-tooltip="'新建分类'"
-                      class="group rounded p-1 hover:bg-gray-200"
-                      type="button"
+                      label="新建分类"
+                      variant="ghost"
+                      size="sm"
                       @click="handleCreateCategory"
               >
-                <IconAddCircle class="h-4 w-4 text-gray-600 group-hover:text-gray-900"/>
-              </button>
-              <button
-                      v-tooltip="'刷新分类'"
-                      class="group rounded p-1 hover:bg-gray-200"
-                      type="button"
-                      @click="initCategories"
-              >
-                <IconRefreshLine class="h-4 w-4 text-gray-600 group-hover:text-gray-900"/>
-              </button>
+                <template #icon>
+                  <IconAddCircle/>
+                </template>
+              </VButton>
+              <VButton label="刷新分类" variant="ghost" size="sm" @click="initCategories">
+                <template #icon>
+                  <IconRefreshLine/>
+                </template>
+              </VButton>
             </div>
           </div>
           <!--          分类区块-->
-          <el-scrollbar max-height="606px">
+          <div class="max-h-[606px] overflow-y-auto">
             <div class="category-nav">
               <button
                       :class="{ 'category-nav__item--active': !selectedCategory }"
@@ -88,7 +87,7 @@
               <span class="category-nav__text">
                 <span class="category-nav__name">{{ category.spec.name }}</span>
                 <span class="category-nav__count flex items-center gap-1 flex-row">
-                  <VStatusDot v-if="isDeletingCategory(category)" v-bind="{state:'warning'}"/>
+                  <VStatusDot v-if="isDeletingCategory(category)" color="warning" label="删除中"/>
                   {{
                     isDeletingCategory(category)
                             ? '删除中'
@@ -103,7 +102,7 @@
                         type="button"
                         @click.stop="handleEditCategory(category)"
                 >
-                  <EditPen class="h-3.5 w-3.5"/>
+                  <IconRiPencilFill class="h-3.5 w-3.5"/>
                 </button>
                 <button
                         v-tooltip="'删除分类'"
@@ -111,7 +110,7 @@
                         type="button"
                         @click.stop="handleDeleteCategory(category)"
                 >
-                  <Delete class="h-3.5 w-3.5"/>
+                  <IconDeleteBin class="h-3.5 w-3.5"/>
                 </button>
               </span>
               </div>
@@ -137,123 +136,118 @@
                         type="button"
                         @click.stop="handleClearUncategorized"
                 >
-                  <Delete class="h-3.5 w-3.5"/>
+                  <IconDeleteBin class="h-3.5 w-3.5"/>
                 </button>
               </span>
               </div>
             </div>
-          </el-scrollbar>
+          </div>
 
         </aside>
 
         <section class="sentence-list-pane">
           <div class="sentence-list-toolbar">
-            <div class="flex min-w-0 flex-1 items-center">
-              <SearchInput v-model="keyword" @keyup.enter="handleSearch"/>
-            </div>
-            <div class="flex flex-wrap items-center gap-3">
-              <FilterCleanButton v-if="hasFilters" @click="handleClearFilters"/>
-              <FilterDropdown
-                      v-model="selectedSort"
-                      label="排序"
-                      :items="[
-                  { label: '默认' },
-                  { label: '较近创建', value: 'metadata.creationTimestamp,desc' },
-                  { label: '较早创建', value: 'metadata.creationTimestamp,asc' },
-                  { label: '最多浏览', value: 'status.viewCount,desc' },
-                  { label: '最少浏览', value: 'status.viewCount,asc' },
-                  { label: '最多点赞', value: 'status.likeCount,desc' },
-                  { label: '最少点赞', value: 'status.likeCount,asc' },
-                ]"
-              />
-              <button
-                      v-tooltip="'刷新'"
-                      class="group rounded p-1 hover:bg-gray-200"
-                      type="button"
-                      @click="refreshData"
-              >
-                <IconRefreshLine class="h-4 w-4 text-gray-600 group-hover:text-gray-900"/>
-              </button>
-            </div>
-          </div>
+            <VListToolbar
+              class="w-full"
+              :selectable="canManage && sentences.length > 0"
+              :selected-count="selectedCount"
+              :item-count="sentences.length"
+              :refreshing="loading"
+              filter-label="筛选"
+              @select-all-change="handleSelectAllChange"
+              @refresh="refreshData"
+              @clear-filters="handleClearFilters"
+            >
+              <template #selection="{ checked, indeterminate, selectAll }">
+                <div class="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    class="batch-checkbox"
+                    :checked="checked"
+                    :indeterminate.prop="indeterminate"
+                    :disabled="batchOperating"
+                    @change="selectAll(!checked)"
+                  />
+                  <span class="batch-count">
+                    <template v-if="selectedCount > 0">已选择 {{ selectedCount }} 项</template>
+                    <template v-else>全选当前页</template>
+                  </span>
+                </div>
+              </template>
 
-          <!-- 批量操作工具栏：选择状态反馈 + 批量操作按钮（遵循 Halo 设计规范：VSpace 间距、VButton ghost、Halo 标准色板） -->
-          <div
-                  v-if="canManage && sentences.length > 0"
-                  class="sentence-batch-bar"
-          >
-            <VSpace spacing="sm" align="center">
-              <el-checkbox
-                      :model-value="isAllSelectedOnPage"
-                      :indeterminate="isIndeterminateOnPage"
-                      :disabled="batchOperating"
-                      @change="toggleAllOnPage"
-              >
-                <span class="batch-count">
-                  <template v-if="selectedCount > 0">已选择 {{ selectedCount }} 项</template>
-                  <template v-else>全选当前页</template>
-                </span>
-              </el-checkbox>
-              <VButton
-                      v-if="hasSelection"
-                      size="sm"
-                      type="secondary"
-                      :disabled="batchOperating"
-                      @click="clearSelection"
-              >
-                取消选择
-              </VButton>
-            </VSpace>
-            <VSpace spacing="sm" align="center" wrap>
-              <el-select
-                      v-model="batchMoveCategory"
-                      placeholder="选择目标分类"
-                      size="small"
-                      class="batch-category-select"
-                      :disabled="batchOperating"
-                      filterable
-              >
-                <el-option
-                        v-for="c in categories"
-                        :key="c.metadata.name"
-                        :label="c.spec.name"
-                        :value="c.metadata.name"
+              <template #search>
+                <SearchInput v-model="keyword" @keyup.enter="handleSearch"/>
+              </template>
+
+              <template #filters>
+                <VFilterDropdown
+                  v-model="selectedSort"
+                  label="排序"
+                  show-clear-option
+                  clear-label="默认"
+                  :options="sortOptions"
                 />
-              </el-select>
-              <VButton
-                      size="sm"
-                      :disabled="!canBatchMove || batchOperating"
-                      :loading="batchOperating && batchOperatingType === 'move'"
-                      @click="handleBatchMove"
-              >
-                移动到分类
-              </VButton>
-              <VButton
-                      size="sm"
-                      :disabled="!hasSelection || batchOperating"
-                      :loading="batchOperating && batchOperatingType === 'publish'"
-                      @click="handleBatchPublish(true)"
-              >
-                发布
-              </VButton>
-              <VButton
-                      size="sm"
-                      :disabled="!hasSelection || batchOperating"
-                      :loading="batchOperating && batchOperatingType === 'unpublish'"
-                      @click="handleBatchPublish(false)"
-              >
-                取消发布
-              </VButton>
-              <VButton
-                      size="sm"
-                      type="danger"
-                      :disabled="!hasSelection || batchOperating"
-                      :loading="batchOperating && batchOperatingType === 'delete'"
-                      @click="handleBatchDelete"
-              >
-                删除
-              </VButton>
-            </VSpace>
+              </template>
+
+              <template #batchActions>
+                <div class="flex flex-wrap items-center gap-2">
+                  <VFilterDropdown
+                    v-model="batchMoveCategory"
+                    label="目标分类"
+                    show-clear-option
+                    clear-label="清除"
+                    searchable
+                    search-placeholder="搜索分类"
+                    :options="categoryFilterOptions"
+                    :disabled="batchOperating"
+                    variant="outline"
+                    class="batch-category-select"
+                  />
+                  <VButton
+                    size="sm"
+                    :disabled="!canBatchMove || batchOperating"
+                    :loading="batchOperating && batchOperatingType === 'move'"
+                    @click="handleBatchMove"
+                  >
+                    移动到分类
+                  </VButton>
+                  <VButton
+                    size="sm"
+                    :disabled="!hasSelection || batchOperating"
+                    :loading="batchOperating && batchOperatingType === 'publish'"
+                    @click="handleBatchPublish(true)"
+                  >
+                    发布
+                  </VButton>
+                  <VButton
+                    size="sm"
+                    :disabled="!hasSelection || batchOperating"
+                    :loading="batchOperating && batchOperatingType === 'unpublish'"
+                    @click="handleBatchPublish(false)"
+                  >
+                    取消发布
+                  </VButton>
+                  <VButton
+                    size="sm"
+                    color="danger"
+                    :disabled="!hasSelection || batchOperating"
+                    :loading="batchOperating && batchOperatingType === 'delete'"
+                    @click="handleBatchDelete"
+                  >
+                    删除
+                  </VButton>
+                  <VButton
+                    size="sm"
+                    color="neutral"
+                    variant="solid"
+                    :disabled="batchOperating"
+                    @click="clearSelection"
+                  >
+                    取消选择
+                  </VButton>
+                </div>
+              </template>
+            </VListToolbar>
           </div>
 
           <div>
@@ -266,13 +260,15 @@
                     message="点击「新建句子」创建你的第一条句子"
             />
             <!--句子列表-->
-            <el-scrollbar v-else max-height="550px">
+            <div v-else class="max-h-[550px] overflow-y-auto">
               <VEntityContainer>
                 <VEntity v-for="sentence in sentences" :key="sentence.metadata.name">
                   <template #start>
                     <div v-if="canManage" class="sentence-row-checkbox">
-                      <el-checkbox
-                              :model-value="isSelected(sentence.metadata.name)"
+                      <input
+                              type="checkbox"
+                              class="batch-checkbox"
+                              :checked="isSelected(sentence.metadata.name)"
                               :disabled="batchOperating || isDeleting(sentence)"
                               @change="toggle(sentence.metadata.name)"
                               @click.stop
@@ -281,15 +277,15 @@
                     <VEntityField max-width="620px">
                       <template #title>
                     <span :title="sentence.spec.content"
-                          class="block truncate  whitespace-normal wrap-break-word text-sm font-medium text-gray-900">
+                          class="block truncate  whitespace-normal wrap-break-word text-sm font-medium text-foreground">
                       {{ sentence.spec.content }}
                     </span>
                       </template>
                       <template #description>
-                        <div class="flex items-center gap-1 text-gray-500">
-                          <VTag>作者：{{ sentence.spec.author || '匿名' }}</VTag>
-                          <VTag>来源：{{ sentence.spec.source || '未知' }}</VTag>
-                          <VTag>分类：{{ getCategoryName(sentence.spec.categoryName) }}</VTag>
+                        <div class="flex items-center gap-1 text-foreground-muted">
+                          <VTag size="sm" variant="soft">作者：{{ sentence.spec.author || '匿名' }}</VTag>
+                          <VTag size="sm" variant="soft">来源：{{ sentence.spec.source || '未知' }}</VTag>
+                          <VTag size="sm" variant="soft">分类：{{ getCategoryName(sentence.spec.categoryName) }}</VTag>
                         </div>
                       </template>
                     </VEntityField>
@@ -297,21 +293,19 @@
                   <template #end>
                     <VEntityField>
                       <template #description>
-                        <VStatusDot v-if="isDeleting(sentence)" animate state="error"
+                        <VStatusDot v-if="isDeleting(sentence)" animate color="danger"
                                     text="删除中"/>
                         <VStatusDot
                                 v-else
-                                :state="sentence.status?.published ? 'success' : 'default'"
+                                :color="sentence.status?.published ? 'success' : 'neutral'"
                                 :text="sentence.status?.published ? '已发布' : '未发布'"
                         />
                       </template>
                     </VEntityField>
                     <VEntityField>
                       <template #description>
-                        <div class="flex items-center gap-1 text-gray-500">
-                          <el-icon :size="14">
-                            <IconLike/>
-                          </el-icon>
+                        <div class="flex items-center gap-1 text-foreground-muted">
+                          <IconLike class="h-3.5 w-3.5"/>
                           <span :title="'点赞'" class="text-sm">{{
                               sentence.status?.likeCount ?? 0
                             }}</span>
@@ -320,10 +314,8 @@
                     </VEntityField>
                     <VEntityField>
                       <template #description>
-                        <div class="flex items-center gap-1 text-gray-500">
-                          <el-icon :size="14">
-                            <View/>
-                          </el-icon>
+                        <div class="flex items-center gap-1 text-foreground-muted">
+                          <IconEye class="h-3.5 w-3.5"/>
                           <span class="text-sm">{{ sentence.status?.viewCount ?? 0 }}</span>
                         </div>
                       </template>
@@ -342,7 +334,7 @@
                   </template>
                 </VEntity>
               </VEntityContainer>
-            </el-scrollbar>
+            </div>
           </div>
           <div class="sentence-list-pagination">
             <VPagination
@@ -360,103 +352,147 @@
     </VCard>
     <!-- 创建/编辑句子弹窗 -->
     <VModal
-            v-model:visible="showFormModal"
-            :title="isEditing ? '编辑句子' : '新建句子'"
-            :width="600"
+      v-model:visible="showFormModal"
+      :centered="false"
+      :title="isEditing ? '编辑句子' : '新建句子'"
+      :width="650"
+      :mount-to-body="true"
+      :unmount-on-hide="true"
     >
-      <div class="form-modal-body">
-        <FormKit
+      <FormKit
+        id="sentence-form"
+        name="sentence-form"
+        type="form"
+        :actions="false"
+        :config="{ validationVisibility: 'submit' }"
+        @submit="handleSave"
+      >
+        <div>
+          <div class="md:grid md:grid-cols-4 md:gap-6">
+            <div class="md:col-span-1">
+              <div class="sticky top-0">
+                <span class="text-base font-medium text-foreground">基本信息</span>
+              </div>
+            </div>
+            <div class="formkit-stack mt-5 divide-y divide-border md:col-span-3 md:mt-0">
+              <FormKit
                 v-model="formData.content"
                 type="textarea"
+                name="content"
                 label="句子内容"
                 validation="required"
                 validation-message="请输入句子内容"
                 placeholder="请输入句子内容"
                 :rows="4"
-        />
-        <FormKit
+              />
+              <FormKit
                 v-model="formData.categoryName"
                 type="select"
+                name="categoryName"
                 label="分类"
                 validation="required"
                 validation-message="请选择分类"
                 placeholder="请选择分类"
                 :options="categorySelectOptions"
-        />
-        <FormKit
+              />
+              <FormKit
                 v-model="formData.author"
                 type="text"
+                name="author"
                 label="作者"
                 placeholder="请输入作者（默认为匿名）"
-        />
-        <FormKit
+              />
+              <FormKit
                 v-model="formData.source"
                 type="text"
+                name="source"
                 label="来源"
                 placeholder="请输入来源（默认为未知）"
-        />
-        <FormKit
+              />
+              <FormKit
                 v-if="isEditing"
                 v-model="formData.published"
                 type="checkbox"
+                name="published"
                 label="发布状态"
                 help="勾选后公开对外可见，未勾选则仅管理员可见"
-        >
-          已发布
-        </FormKit>
+              >
+                已发布
+              </FormKit>
+            </div>
+          </div>
 
-        <FormKit
-          v-model="formData.linkType"
-          type="select"
-          label="跳转方式"
-          placeholder="请选择跳转方式"
-          help="设置后，前台展示该句子时点击可跳转到对应地址"
-          :options="[
-            { label: '不跳转', value: 'none' },
-            { label: '自定义链接', value: 'url' },
-            { label: '关联文章', value: 'post' },
-          ]"
-        />
-        <FormKit
-          v-if="formData.linkType === 'url'"
-          v-model="formData.linkUrl"
-          type="text"
-          label="链接地址"
-          placeholder="请输入完整 URL，如 https://example.com/article"
-        />
-        <div v-if="formData.linkType === 'post'" class="form-field-wrapper">
-          <label class="form-field-label">关联文章</label>
-          <el-select
-            v-model="formData.postName"
-            filterable
-            clearable
-            placeholder="选择文章（按发布时间倒序，支持搜索）"
-            :loading="postSearchLoading"
-            @visible-change="handlePostDropdownVisible"
-            class="w-full post-select"
-            size="default"
-          >
-            <el-option
-              v-for="post in postOptions"
-              :key="post.name"
-              :label="post.title"
-              :value="post.name"
-            />
-            <template #empty>
-              <div class="text-center text-xs text-gray-400 py-2">
-                {{ postSearchLoading ? '加载中...' : (postsLoaded ? '未找到匹配的文章' : '点击下拉加载文章列表') }}
+          <div class="py-5">
+            <div class="border-t border-border"></div>
+          </div>
+
+          <div class="md:grid md:grid-cols-4 md:gap-6">
+            <div class="md:col-span-1">
+              <div class="sticky top-0">
+                <span class="text-base font-medium text-foreground">跳转设置</span>
               </div>
-            </template>
-          </el-select>
+            </div>
+            <div class="formkit-stack mt-5 divide-y divide-border md:col-span-3 md:mt-0">
+              <FormKit
+                v-model="formData.linkType"
+                type="select"
+                name="linkType"
+                label="跳转方式"
+                placeholder="请选择跳转方式"
+                help="设置后，前台展示该句子时点击可跳转到对应地址"
+                :options="[
+                  { label: '不跳转', value: 'none' },
+                  { label: '自定义链接', value: 'url' },
+                  { label: '关联文章', value: 'post' },
+                ]"
+              />
+              <FormKit
+                v-if="formData.linkType === 'url'"
+                v-model="formData.linkUrl"
+                type="text"
+                name="linkUrl"
+                label="链接地址"
+                placeholder="请输入完整 URL，如 https://example.com/article"
+              />
+              <div v-if="formData.linkType === 'post'" class="form-field-wrapper">
+                <label class="form-field-label">关联文章</label>
+                <VFilterDropdown
+                  v-model="formData.postName"
+                  variant="outline"
+                  label="选择关联文章"
+                  searchable
+                  search-placeholder="搜索文章（按发布时间倒序）"
+                  show-clear-option
+                  clear-label="不关联"
+                  :options="postFilterOptions"
+                  :selected-label="editingPostTitle"
+                  :loading="postSearchLoading"
+                  :empty-text="postSearchLoading ? '加载中...' : (postsLoaded ? '未找到匹配的文章' : '点击下拉加载文章列表')"
+                  class="w-full post-select"
+                >
+                  <template #trigger="{ selectedOption, label }">
+                    <span
+                      class="min-w-0 flex-1 truncate text-left"
+                      :class="selectedOption ? 'text-foreground' : 'text-foreground-muted'"
+                    >
+                      {{ selectedOption ? selectedOption.label : label }}
+                    </span>
+                    <IconArrowDown class="h-4 w-4 shrink-0 text-foreground-muted"/>
+                  </template>
+                </VFilterDropdown>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </FormKit>
       <template #footer>
-        <div class="modal-footer">
-          <VButton @click="showFormModal = false">取消</VButton>
-          <VButton type="secondary" :loading="saving" @click="handleSave">
+        <VSpace>
+          <!-- @vue-ignore -->
+          <VButton color="primary" :loading="saving" @click="$formkit.submit('sentence-form')">
             {{ isEditing ? '保存修改' : '创建' }}
           </VButton>
-        </div>
+          <VButton @click="showFormModal = false">取消</VButton>
+        </VSpace>
       </template>
     </VModal>
 
@@ -485,7 +521,7 @@
       <template #footer>
         <div class="modal-footer">
           <VButton @click="showCategoryFormModal = false">取消</VButton>
-          <VButton type="secondary" :loading="savingCategory" @click="handleSaveCategory">
+          <VButton color="primary" :loading="savingCategory" @click="handleSaveCategory">
             保存
           </VButton>
         </div>
@@ -505,31 +541,13 @@
                 :options="categorySelectOptions"
         />
 
-        <div class="mt-4 flex items-center gap-2">
-          <button
-                  :class="{ 'batch-mode-button--active': batchImportMode === 'json' }"
-                  class="batch-mode-button"
-                  type="button"
-                  @click="batchImportMode = 'json'"
-          >
-            JSON
-          </button>
-          <button
-                  :class="{ 'batch-mode-button--active': batchImportMode === 'excel' }"
-                  class="batch-mode-button"
-                  type="button"
-                  @click="batchImportMode = 'excel'"
-          >
-            Excel
-          </button>
-          <button
-                  :class="{ 'batch-mode-button--active': batchImportMode === 'csv' }"
-                  class="batch-mode-button"
-                  type="button"
-                  @click="batchImportMode = 'csv'"
-          >
-            CSV
-          </button>
+        <div class="mt-4">
+          <VSegmentedControl
+                  v-model="batchImportMode"
+                  aria-label="导入格式"
+                  size="sm"
+                  :options="batchImportModeOptions"
+          />
         </div>
 
         <template v-if="batchImportMode === 'json'">
@@ -550,54 +568,41 @@
                   :rows="10"
           />
 
-          <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
-            <h4 class="mb-3 text-sm font-medium text-gray-700">字段映射</h4>
-            <div class="grid grid-cols-3 gap-4">
-              <div>
-                <label class="mb-1.5 block text-xs font-medium text-gray-500">
-                  句子内容
-                  <span class="text-red-400">*</span>
-                </label>
-                <select
-                        v-model="batchImportForm.contentField"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="">不映射</option>
-                  <option v-for="key in availableKeys" :key="key" :value="key">{{ key }}</option>
-                </select>
-              </div>
-              <div>
-                <label class="mb-1.5 block text-xs font-medium text-gray-500">作者</label>
-                <select
-                        v-model="batchImportForm.authorField"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="">不映射</option>
-                  <option v-for="key in availableKeys" :key="key" :value="key">{{ key }}</option>
-                </select>
-              </div>
-              <div>
-                <label class="mb-1.5 block text-xs font-medium text-gray-500">来源</label>
-                <select
-                        v-model="batchImportForm.sourceField"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="">不映射</option>
-                  <option v-for="key in availableKeys" :key="key" :value="key">{{ key }}</option>
-                </select>
-              </div>
+          <div class="mt-4 rounded-lg border border-border bg-surface-subtle p-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <FormKit
+                v-model="batchImportForm.contentField"
+                type="select"
+                label="句子内容"
+                placeholder="不映射"
+                :options="availableKeyOptions"
+              />
+              <FormKit
+                v-model="batchImportForm.authorField"
+                type="select"
+                label="作者"
+                placeholder="不映射"
+                :options="availableKeyOptions"
+              />
+              <FormKit
+                v-model="batchImportForm.sourceField"
+                type="select"
+                label="来源"
+                placeholder="不映射"
+                :options="availableKeyOptions"
+              />
             </div>
           </div>
 
           <div class="mt-4">
             <div class="mb-2 flex items-center justify-between">
-              <label class="text-sm font-medium text-gray-700">解析预览</label>
-              <span class="text-xs text-gray-400">共 {{ parsedSentences.length }} 条</span>
+              <label class="text-sm font-medium text-foreground-secondary">解析预览</label>
+              <span class="text-xs text-foreground-subtle">共 {{ parsedSentences.length }} 条</span>
             </div>
-            <div class="max-h-60 overflow-y-auto rounded-md border border-gray-200">
+            <div class="max-h-60 overflow-y-auto rounded-md border border-border">
               <div
                       v-if="parsedSentences.length === 0"
-                      class="py-8 text-center text-sm text-gray-400"
+                      class="py-8 text-center text-sm text-foreground-subtle"
               >
                 请粘贴有效的 JSON 数据并选择字段映射
               </div>
@@ -605,20 +610,20 @@
                 <div
                         v-for="(item, index) in parsedSentences"
                         :key="index"
-                        class="flex items-start justify-between px-4 py-3 hover:bg-gray-50"
+                        class="flex items-start justify-between px-4 py-3 hover:bg-surface-subtle"
                 >
                   <div class="min-w-0 flex-1">
-                    <div class="text-sm font-medium text-gray-900">
+                    <div class="text-sm font-medium text-foreground">
                       {{ item.content || '(无内容)' }}
                     </div>
                     <div class="mt-1 flex flex-wrap items-center gap-1.5">
                       <span
-                              class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600"
+                              class="inline-flex items-center rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-foreground-secondary"
                       >
                         作者：{{ item.author || '匿名' }}
                       </span>
                       <span
-                              class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600"
+                              class="inline-flex items-center rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-foreground-secondary"
                       >
                         来源：{{ item.source || '未知' }}
                       </span>
@@ -631,91 +636,78 @@
         </template>
 
         <template v-else-if="batchImportMode === 'excel'">
-          <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
-            <h4 class="mb-3 text-sm font-medium text-gray-700">上传 Excel 文件</h4>
+          <div class="mt-4 rounded-lg border border-border bg-surface-subtle p-4">
+            <h4 class="mb-3 text-sm font-medium text-foreground-secondary">上传 Excel 文件</h4>
             <input
                     accept=".xlsx"
-                    class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-sm file:text-gray-700"
+                    class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-surface-muted file:px-3 file:py-1.5 file:text-sm file:text-foreground-secondary"
                     type="file"
                     @change="handleExcelFileChange"
             />
-            <p class="mt-2 text-xs text-gray-500">
+            <p class="mt-2 text-xs text-foreground-muted">
               仅支持 .xlsx。第一行作为列名。
             </p>
           </div>
 
-          <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
-            <h4 class="mb-3 text-sm font-medium text-gray-700">字段映射</h4>
-            <div class="grid grid-cols-3 gap-4">
-              <div>
-                <label class="mb-1.5 block text-xs font-medium text-gray-500">
-                  句子内容列
-                  <span class="text-red-400">*</span>
-                </label>
-                <select
-                        v-model="batchImportExcelForm.contentField"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="">不映射</option>
-                  <option v-for="key in excelColumns" :key="key" :value="key">{{ key }}</option>
-                </select>
-              </div>
-              <div>
-                <label class="mb-1.5 block text-xs font-medium text-gray-500">作者列</label>
-                <select
-                        v-model="batchImportExcelForm.authorField"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="">不映射</option>
-                  <option v-for="key in excelColumns" :key="key" :value="key">{{ key }}</option>
-                </select>
-              </div>
-              <div>
-                <label class="mb-1.5 block text-xs font-medium text-gray-500">来源列</label>
-                <select
-                        v-model="batchImportExcelForm.sourceField"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="">不映射</option>
-                  <option v-for="key in excelColumns" :key="key" :value="key">{{ key }}</option>
-                </select>
-              </div>
+          <div class="mt-4 rounded-lg border border-border bg-surface-subtle p-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <FormKit
+                v-model="batchImportExcelForm.contentField"
+                type="select"
+                label="句子内容列"
+                placeholder="不映射"
+                :options="excelColumnOptions"
+              />
+              <FormKit
+                v-model="batchImportExcelForm.authorField"
+                type="select"
+                label="作者列"
+                placeholder="不映射"
+                :options="excelColumnOptions"
+              />
+              <FormKit
+                v-model="batchImportExcelForm.sourceField"
+                type="select"
+                label="来源列"
+                placeholder="不映射"
+                :options="excelColumnOptions"
+              />
             </div>
           </div>
 
           <!-- Excel 预览 -->
           <div class="mt-4">
             <div class="mb-2 flex items-center justify-between">
-              <label class="text-sm font-medium text-gray-700">解析预览</label>
-              <span class="text-xs text-gray-400">共 {{ excelPreview.length }} 条</span>
+              <label class="text-sm font-medium text-foreground-secondary">解析预览</label>
+              <span class="text-xs text-foreground-subtle">共 {{ excelPreview.length }} 条</span>
             </div>
-            <div class="max-h-60 overflow-y-auto rounded-md border border-gray-200">
-              <div v-if="!batchImportExcelFile" class="py-8 text-center text-sm text-gray-400">
+            <div class="max-h-60 overflow-y-auto rounded-md border border-border">
+              <div v-if="!batchImportExcelFile" class="py-8 text-center text-sm text-foreground-subtle">
                 请选择 Excel 文件
               </div>
               <div v-else-if="!batchImportExcelForm.contentField"
-                   class="py-8 text-center text-sm text-gray-400">
+                   class="py-8 text-center text-sm text-foreground-subtle">
                 请选择句子内容字段映射
               </div>
               <div v-else-if="excelPreview.length === 0"
-                   class="py-8 text-center text-sm text-gray-400">
+                   class="py-8 text-center text-sm text-foreground-subtle">
                 没有解析到有效的句子数据
               </div>
               <div v-else class="divide-y divide-gray-100">
                 <div
                         v-for="(item, index) in excelPreview"
                         :key="index"
-                        class="flex items-start justify-between px-4 py-3 hover:bg-gray-50"
+                        class="flex items-start justify-between px-4 py-3 hover:bg-surface-subtle"
                 >
                   <div class="min-w-0 flex-1">
-                    <div class="text-sm font-medium text-gray-900">
+                    <div class="text-sm font-medium text-foreground">
                       {{ item.content || '(无内容)' }}
                     </div>
                     <div class="mt-1 flex flex-wrap items-center gap-1.5">
-            <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600">
+            <span class="inline-flex items-center rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-foreground-secondary">
               作者：{{ item.author || '匿名' }}
             </span>
-                      <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600">
+                      <span class="inline-flex items-center rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-foreground-secondary">
               来源：{{ item.source || '未知' }}
             </span>
                     </div>
@@ -727,91 +719,78 @@
         </template>
 
         <template v-else-if="batchImportMode === 'csv'">
-          <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
-            <h4 class="mb-3 text-sm font-medium text-gray-700">上传 CSV 文件</h4>
+          <div class="mt-4 rounded-lg border border-border bg-surface-subtle p-4">
+            <h4 class="mb-3 text-sm font-medium text-foreground-secondary">上传 CSV 文件</h4>
             <input
                     accept=".csv"
-                    class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-sm file:text-gray-700"
+                    class="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-surface-muted file:px-3 file:py-1.5 file:text-sm file:text-foreground-secondary"
                     type="file"
                     @change="handleCsvFileChange"
             />
-            <p class="mt-2 text-xs text-gray-500">
+            <p class="mt-2 text-xs text-foreground-muted">
               仅支持 .csv，UTF-8 编码。第一行作为列名。
             </p>
           </div>
 
-          <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
-            <h4 class="mb-3 text-sm font-medium text-gray-700">字段映射</h4>
-            <div class="grid grid-cols-3 gap-4">
-              <div>
-                <label class="mb-1.5 block text-xs font-medium text-gray-500">
-                  句子内容列
-                  <span class="text-red-400">*</span>
-                </label>
-                <select
-                        v-model="batchImportCsvForm.contentField"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="">不映射</option>
-                  <option v-for="key in csvColumns" :key="key" :value="key">{{ key }}</option>
-                </select>
-              </div>
-              <div>
-                <label class="mb-1.5 block text-xs font-medium text-gray-500">作者列</label>
-                <select
-                        v-model="batchImportCsvForm.authorField"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="">不映射</option>
-                  <option v-for="key in csvColumns" :key="key" :value="key">{{ key }}</option>
-                </select>
-              </div>
-              <div>
-                <label class="mb-1.5 block text-xs font-medium text-gray-500">来源列</label>
-                <select
-                        v-model="batchImportCsvForm.sourceField"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="">不映射</option>
-                  <option v-for="key in csvColumns" :key="key" :value="key">{{ key }}</option>
-                </select>
-              </div>
+          <div class="mt-4 rounded-lg border border-border bg-surface-subtle p-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <FormKit
+                v-model="batchImportCsvForm.contentField"
+                type="select"
+                label="句子内容列"
+                placeholder="不映射"
+                :options="csvColumnOptions"
+              />
+              <FormKit
+                v-model="batchImportCsvForm.authorField"
+                type="select"
+                label="作者列"
+                placeholder="不映射"
+                :options="csvColumnOptions"
+              />
+              <FormKit
+                v-model="batchImportCsvForm.sourceField"
+                type="select"
+                label="来源列"
+                placeholder="不映射"
+                :options="csvColumnOptions"
+              />
             </div>
           </div>
 
           <!-- CSV 预览 -->
           <div class="mt-4">
             <div class="mb-2 flex items-center justify-between">
-              <label class="text-sm font-medium text-gray-700">解析预览</label>
-              <span class="text-xs text-gray-400">共 {{ csvPreview.length }} 条</span>
+              <label class="text-sm font-medium text-foreground-secondary">解析预览</label>
+              <span class="text-xs text-foreground-subtle">共 {{ csvPreview.length }} 条</span>
             </div>
-            <div class="max-h-60 overflow-y-auto rounded-md border border-gray-200">
-              <div v-if="!batchImportCsvFile" class="py-8 text-center text-sm text-gray-400">
+            <div class="max-h-60 overflow-y-auto rounded-md border border-border">
+              <div v-if="!batchImportCsvFile" class="py-8 text-center text-sm text-foreground-subtle">
                 请选择 CSV 文件
               </div>
               <div v-else-if="!batchImportCsvForm.contentField"
-                   class="py-8 text-center text-sm text-gray-400">
+                   class="py-8 text-center text-sm text-foreground-subtle">
                 请选择句子内容字段映射
               </div>
               <div v-else-if="csvPreview.length === 0"
-                   class="py-8 text-center text-sm text-gray-400">
+                   class="py-8 text-center text-sm text-foreground-subtle">
                 没有解析到有效的句子数据
               </div>
               <div v-else class="divide-y divide-gray-100">
                 <div
                         v-for="(item, index) in csvPreview"
                         :key="index"
-                        class="flex items-start justify-between px-4 py-3 hover:bg-gray-50"
+                        class="flex items-start justify-between px-4 py-3 hover:bg-surface-subtle"
                 >
                   <div class="min-w-0 flex-1">
-                    <div class="text-sm font-medium text-gray-900">
+                    <div class="text-sm font-medium text-foreground">
                       {{ item.content || '(无内容)' }}
                     </div>
                     <div class="mt-1 flex flex-wrap items-center gap-1.5">
-            <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600">
+            <span class="inline-flex items-center rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-foreground-secondary">
               作者：{{ item.author || '匿名' }}
             </span>
-                      <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600">
+                      <span class="inline-flex items-center rounded-full bg-surface-muted px-2.5 py-0.5 text-xs text-foreground-secondary">
               来源：{{ item.source || '未知' }}
             </span>
                     </div>
@@ -826,7 +805,7 @@
         <div class="modal-footer">
           <VButton @click="showBatchImportModal = false">取消</VButton>
           <VButton
-                  type="secondary"
+                  color="primary"
                   :loading="batchImporting"
                   :disabled="
               batchImportMode === 'json' ? parsedSentences.length === 0 : batchImportMode === 'excel' ? excelPreview.length === 0 : csvPreview.length === 0
@@ -858,7 +837,7 @@
           ]"
         />
         <div class="mt-4">
-          <label class="block text-sm font-medium text-gray-700 mb-2.5">选择分类</label>
+          <label class="block text-sm font-medium text-foreground-secondary mb-2.5">选择分类</label>
           <div class="export-category-list">
             <label class="export-category-item export-category-item--all">
               <input
@@ -897,7 +876,7 @@
               <span class="export-category-count">{{ uncategorizedCategory.sentenceCount ?? 0 }} 条</span>
             </label>
           </div>
-          <div class="mt-2 text-xs text-gray-400">
+          <div class="mt-2 text-xs text-foreground-subtle">
             {{ exportForm.selectAll ? '将导出所有分类的句子' : exportForm.categoryNames.length > 0 ? `已选择 ${exportForm.categoryNames.length} 个分类` : '请至少选择一个分类' }}
           </div>
         </div>
@@ -905,13 +884,15 @@
       <template #footer>
         <div class="flex justify-end gap-2">
           <VButton
-            type="secondary"
+            color="neutral"
+            variant="solid"
             :disabled="exporting"
             @click="showExportModal = false"
           >
             取消
           </VButton>
           <VButton
+            color="primary"
             :loading="exporting"
             :disabled="!canExport"
             @click="handleExport"
@@ -931,26 +912,33 @@
 import {
   Dialog,
   IconAddCircle,
+  IconArrowDown,
+  IconArrowDownCircleLine,
+  IconDeleteBin,
+  IconEye,
   IconRefreshLine,
+  IconRiPencilFill,
   IconUpload,
   VButton,
   VCard,
-  VDropdown,
   VDropdownItem,
   VEmpty,
   VEntity,
   VEntityContainer,
   VEntityField,
+  VFilterDropdown,
+  VListToolbar,
   VLoading,
   VModal,
   VPagination,
+  VSegmentedControl,
   VSpace,
   VStatusDot,
   VTag,
+  type FilterDropdownValue,
 } from '@halo-dev/components'
 import {axiosInstance} from '@halo-dev/api-client'
 import {utils} from '@halo-dev/ui-shared'
-import {Delete, Download, EditPen, View} from '@element-plus/icons-vue'
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue'
 import type {CategoryWithCount} from '@/api'
 import {categoryCoreApiClient, sentenceCoreApiClient} from '@/api'
@@ -978,7 +966,15 @@ const categories = ref<CategoryWithCount[]>([])
 let deletionRefetchTimer: ReturnType<typeof setInterval> | null = null
 
 const selectedCategory = ref<string | undefined>(undefined)
-const selectedSort = ref<string | undefined>(undefined)
+const selectedSort = ref<FilterDropdownValue>()
+const sortOptions = [
+  {label: '较近创建', value: 'metadata.creationTimestamp,desc'},
+  {label: '较早创建', value: 'metadata.creationTimestamp,asc'},
+  {label: '最多浏览', value: 'status.viewCount,desc'},
+  {label: '最少浏览', value: 'status.viewCount,asc'},
+  {label: '最多点赞', value: 'status.likeCount,desc'},
+  {label: '最少点赞', value: 'status.likeCount,asc'},
+]
 const canManage = computed(() => utils.permission.has(['plugin:hitokoto-hub:manage']))
 
 // 批量选择状态：使用 Set 存储 ID，O(1) 查找/增删。
@@ -988,10 +984,8 @@ const {
   selectedCount,
   hasSelection,
   isSelected,
-  isAllSelectedOnPage,
-  isIndeterminateOnPage,
   toggle,
-  toggleAllOnPage,
+  selectAllOnPage,
   clear: clearSelection,
 } = useBatchSelection<Sentence>({
   getId: (s) => s.metadata.name,
@@ -999,8 +993,17 @@ const {
   resetWatch: [page, size, selectedCategory, selectedSort],
 })
 
+// 列表工具栏全选变化：选中则全选当前页，否则清空选择
+const handleSelectAllChange = (checked: boolean) => {
+  if (checked) {
+    selectAllOnPage()
+  } else {
+    clearSelection()
+  }
+}
+
 // 批量操作状态
-const batchMoveCategory = ref('')
+const batchMoveCategory = ref<FilterDropdownValue>()
 const batchOperating = ref(false)
 const batchOperatingType = ref<'move' | 'publish' | 'unpublish' | 'delete' | ''>('')
 
@@ -1024,19 +1027,36 @@ const formData = ref({
   published: true,
   linkType: 'none' as 'none' | 'url' | 'post',
   linkUrl: '',
-  postName: '',
+  postName: undefined as FilterDropdownValue | undefined,
 })
+
+const categoryFilterOptions = computed(() =>
+  categories.value.map((category) => ({
+    label: category.spec.name,
+    value: category.metadata.name,
+  })),
+)
 
 // 文章搜索相关状态
 const allPosts = ref<{ name: string; title: string }[]>([])
 const postOptions = ref<{ name: string; title: string }[]>([])
 const postSearchLoading = ref(false)
 const postsLoaded = ref(false)
+const editingPostTitle = ref<string>()
+
+const postFilterOptions = computed(() => {
+  const options = postOptions.value.map((post) => ({label: post.title, value: post.name}))
+  const currentName = formData.value.postName
+  if (currentName && !options.some((option) => option.value === currentName) && editingPostTitle.value) {
+    options.push({label: editingPostTitle.value, value: String(currentName)})
+  }
+  return options
+})
 
 /**
  * 分页拉取全部已发布文章（Content API），缓存到 allPosts
  * Content API /apis/content.halo.run/v1alpha1/posts 不支持 keyword 搜索，
- * 所以一次性加载全部文章到前端，由 el-select filterable 本地过滤。
+ * 所以一次性加载全部文章到前端，由 VFilterDropdown 的本地搜索过滤。
  */
 const fetchAllPosts = async () => {
   if (postsLoaded.value) {
@@ -1082,19 +1102,13 @@ const fetchAllPosts = async () => {
   }
 }
 
-const handlePostDropdownVisible = (visible: boolean) => {
-  if (visible && !postsLoaded.value) {
-    fetchAllPosts()
-  }
-}
-
 // 监听linkType变化，清空不相关字段，切换到"关联文章"时预加载文章列表
 watch(() => formData.value.linkType, (newType) => {
   if (newType !== 'url') {
     formData.value.linkUrl = ''
   }
   if (newType !== 'post') {
-    formData.value.postName = ''
+    formData.value.postName = undefined
   } else {
     // 切换到"关联文章"时自动加载文章列表
     fetchAllPosts()
@@ -1104,6 +1118,11 @@ watch(() => formData.value.linkType, (newType) => {
 const showBatchImportModal = ref(false)
 const batchImporting = ref(false)
 const batchImportMode = ref<'json' | 'excel' | 'csv'>('json')
+const batchImportModeOptions = [
+  {label: 'JSON', value: 'json'},
+  {label: 'Excel', value: 'excel'},
+  {label: 'CSV', value: 'csv'},
+]
 const batchImportExcelFile = ref<File | null>(null)
 const excelColumns = ref<string[]>([])
 const batchImportCsvFile = ref<File | null>(null)
@@ -1217,6 +1236,15 @@ const availableKeys = computed(() => {
     return []
   }
 })
+
+// 字段映射下拉选项，统一使用 Halo FormKit 表单控件
+const toFieldOptions = (keys: string[]) => [
+  {label: '不映射', value: ''},
+  ...keys.map((key) => ({label: key, value: key})),
+]
+const availableKeyOptions = computed(() => toFieldOptions(availableKeys.value))
+const excelColumnOptions = computed(() => toFieldOptions(excelColumns.value))
+const csvColumnOptions = computed(() => toFieldOptions(csvColumns.value))
 
 const parsedSentences = computed(() => {
   const text = batchImportForm.value.jsonText.trim()
@@ -1355,14 +1383,6 @@ const uncategorizedCategory = computed(() =>
         categories.value.find((c) => c.metadata.name === UNCATEGORIZED_NAME) ?? null,
 )
 
-const isUncategorizedSelected = computed(() =>
-        selectedCategory.value === UNCATEGORIZED_NAME,
-)
-
-const uncategorizedSentenceCount = computed(() =>
-        uncategorizedCategory.value?.sentenceCount ?? 0,
-)
-
 const initCategories = async () => {
   try {
     const {data} = await categoryCoreApiClient.listCategoriesWithCounts({page: 1, size: 100})
@@ -1382,9 +1402,7 @@ const fetchSentencesSilently = async () => {
       params.categoryName = selectedCategory.value
     }
     if (selectedSort.value) {
-      params.sort = Array.isArray(selectedSort.value)
-              ? selectedSort.value[0]
-              : selectedSort.value;
+      params.sort = String(selectedSort.value)
     }
 
     const {data} = await sentenceCoreApiClient.querySentences(params)
@@ -1440,9 +1458,7 @@ const fetchSentences = async () => {
       params.categoryName = selectedCategory.value
     }
     if (selectedSort.value) {
-      params.sort = Array.isArray(selectedSort.value)
-              ? selectedSort.value[0]
-              : selectedSort.value;
+      params.sort = String(selectedSort.value)
     }
 
     const {data} = await sentenceCoreApiClient.querySentences(params)
@@ -1489,10 +1505,6 @@ const handleClearFilters = () => {
   fetchSentences()
 }
 
-const hasFilters = computed(() => {
-  return Boolean(selectedCategory.value || selectedSort.value || keyword.value)
-})
-
 // 分页和筛选变化时，根据是否有搜索关键词决定调用哪个方法
 watch(page, () => {
   fetchSentences()
@@ -1528,8 +1540,9 @@ const handleCreate = () => {
     published: true,
     linkType: 'none',
     linkUrl: '',
-    postName: '',
+    postName: undefined,
   }
+  editingPostTitle.value = undefined
   // 新建时如果已有缓存，直接使用；切换到"关联文章"时watch会自动填充
   if (postsLoaded.value) {
     postOptions.value = allPosts.value
@@ -1739,7 +1752,6 @@ const handleClearUncategorized = () => {
     cancelText: '取消',
     onConfirm: async () => {
       try {
-        const count = uncategorizedSentenceCount.value
         const {data: deletedCount} = await sentenceCoreApiClient.clearUncategorizedSentences()
         toast.success(`已清空 ${deletedCount} 条未分类句子`)
         if (selectedCategory.value === UNCATEGORIZED_NAME) {
@@ -1906,7 +1918,9 @@ const handleSave = async () => {
   saving.value = true
   try {
     const linkUrl = formData.value.linkType === 'url' ? formData.value.linkUrl.trim() : undefined
-    const postName = formData.value.linkType === 'post' ? formData.value.postName : undefined
+    const postName = formData.value.linkType === 'post'
+      ? (formData.value.postName as string | undefined)
+      : undefined
     if (isEditing.value && editingOriginalSentence.value) {
       // 重新获取最新数据，防止多次修改导致版本冲突
       const { data: latestSentence } = await sentenceCoreApiClient.sentence.getSentence({
@@ -2015,37 +2029,27 @@ const handleEdit = (sentence: Sentence) => {
   const spec = sentence.spec as any
   let linkType: 'none' | 'url' | 'post' = 'none'
   let linkUrl = ''
-  let postName = ''
+  let postName: string | undefined = undefined
   postOptions.value = []
+  editingPostTitle.value = undefined
   if (spec.linkUrl) {
     linkType = 'url'
     linkUrl = spec.linkUrl
   } else if (spec.postName) {
     linkType = 'post'
     postName = spec.postName
-    // 如果已加载全部文章，直接从中查找；否则异步获取单篇标题作为占位
-    if (postsLoaded.value) {
-      postOptions.value = allPosts.value
-      const found = allPosts.value.find(p => p.name === postName)
-      if (!found) {
-        // 文章不在列表中（可能是已删除/未发布），仍然显示
-        axiosInstance.get(`/apis/content.halo.run/v1alpha1/posts/${postName}`)
-          .then(({ data }) => {
-            const title = data.spec?.title || '(无标题)'
-            postOptions.value = [...allPosts.value, { name: postName, title }]
-          })
-          .catch(() => {
-            postOptions.value = [...allPosts.value, { name: postName, title: '(文章不存在)' }]
-          })
-      }
-    } else {
+    editingPostTitle.value = allPosts.value.find(p => p.name === postName)?.title
+    if (!postsLoaded.value) {
+      fetchAllPosts()
+    }
+    if (!editingPostTitle.value) {
+      // 文章可能未发布或已删除，单独获取标题用于回显
       axiosInstance.get(`/apis/content.halo.run/v1alpha1/posts/${postName}`)
         .then(({ data }) => {
-          const title = data.spec?.title || '(无标题)'
-          postOptions.value = [{ name: postName, title }]
+          editingPostTitle.value = data.spec?.title || '(无标题)'
         })
         .catch(() => {
-          postOptions.value = [{ name: postName, title: '(文章不存在)' }]
+          editingPostTitle.value = '(文章不存在)'
         })
     }
   } else if (postsLoaded.value) {
@@ -2091,7 +2095,7 @@ const handleDelete = (sentence: Sentence) => {
  */
 const refreshAfterBatch = async () => {
   clearSelection()
-  batchMoveCategory.value = ''
+  batchMoveCategory.value = undefined
   await fetchSentences()
   await initCategories()
 }
@@ -2111,7 +2115,7 @@ const handleBatchMove = () => {
     return
   }
   const targetCategory = categories.value.find((c) => c.metadata.name === batchMoveCategory.value)
-  const targetName = targetCategory?.spec.name || batchMoveCategory.value
+  const targetName = targetCategory?.spec.name || String(batchMoveCategory.value)
   const count = selectedCount.value
   Dialog.warning({
     title: '批量移动确认',
@@ -2121,7 +2125,7 @@ const handleBatchMove = () => {
     onConfirm: () => executeBatch(
       'move',
       async () => {
-        const targetCategoryName = batchMoveCategory.value
+        const targetCategoryName = String(batchMoveCategory.value)
         const ids = [...selectedIdList.value]
         const tasks = ids.map((name) => async () => {
           const {data: latest} = await sentenceCoreApiClient.sentence.getSentence({name})
@@ -2275,8 +2279,8 @@ onUnmounted(() => {
 }
 
 .sentence-category-pane {
-  border-right: 1px solid #eaecf0;
-  background: #fbfcfe;
+  border-right: 1px solid var(--ui-color-border);
+  background: var(--ui-color-surface-subtle);
 }
 
 .sentence-category-pane__header {
@@ -2285,7 +2289,7 @@ onUnmounted(() => {
   justify-content: space-between;
   min-height: 64px;
   padding: 12px 16px;
-  border-bottom: 1px solid #eaecf0;
+  border-bottom: 1px solid var(--ui-color-border);
 }
 
 .category-nav {
@@ -2302,7 +2306,7 @@ onUnmounted(() => {
   padding: 7px 9px;
   border: 1px solid transparent;
   border-radius: 4px;
-  color: #4b5563;
+  color: var(--ui-color-foreground-secondary);
   text-align: left;
   transition: background-color 0.12s ease,
   border-color 0.12s ease,
@@ -2311,15 +2315,15 @@ onUnmounted(() => {
 }
 
 .category-nav__item:hover {
-  background: #f9fafb;
-  color: #111827;
+  background: var(--ui-color-surface-hover);
+  color: var(--ui-color-foreground);
 }
 
 .category-nav__item--active {
-  border-color: #d9dee8;
-  background: #fff;
-  color: #111827;
-  box-shadow: 0 1px 2px rgb(16 24 40 / 4%);
+  border-color: var(--ui-color-border);
+  background: var(--ui-color-surface);
+  color: var(--ui-color-foreground);
+  box-shadow: var(--ui-shadow-xs);
 }
 
 .category-nav__item--editable:hover .category-nav__actions,
@@ -2344,7 +2348,7 @@ onUnmounted(() => {
 
 .category-nav__count {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--ui-color-foreground-muted);
 }
 
 .category-nav__actions {
@@ -2363,52 +2367,52 @@ onUnmounted(() => {
   width: 24px;
   height: 24px;
   border-radius: 4px;
-  color: #6b7280;
+  color: var(--ui-color-foreground-muted);
 }
 
 .category-nav__action:hover {
-  background: #e5e7eb;
-  color: #111827;
+  background: var(--ui-color-surface-hover);
+  color: var(--ui-color-foreground);
 }
 
 .category-nav__action--danger:hover {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: color-mix(in srgb, var(--ui-color-danger) 10%, transparent);
+  color: var(--ui-color-danger);
 }
 
 .sentence-list-pane {
   min-width: 0;
-  background: #fff;
+  background: var(--ui-color-surface);
 }
 
 .sentence-list-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
   min-height: 64px;
   padding: 12px 16px;
-  border-bottom: 1px solid #eaecf0;
-  background: #f9fafb;
-}
-
-/* 批量操作工具栏（遵循 Halo 设计规范：与 sentence-list-toolbar 一致的灰白背景、标准边框） */
-.sentence-batch-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 10px 16px;
-  border-bottom: 1px solid #eaecf0;
-  background: #f9fafb;
+  border-bottom: 1px solid var(--ui-color-border);
+  background: var(--ui-color-surface-subtle);
 }
 
 .batch-count {
   font-size: 13px;
-  color: #374151;
+  color: var(--ui-color-foreground-secondary);
   font-weight: 500;
   user-select: none;
+}
+
+.batch-checkbox {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--ui-color-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.batch-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .batch-category-select {
@@ -2426,7 +2430,7 @@ onUnmounted(() => {
 
 .sentence-list-pagination {
   padding: 12px 16px;
-  border-top: 1px solid #eaecf0;
+  border-top: 1px solid var(--ui-color-border);
 }
 
 @media (max-width: 900px) {
@@ -2441,18 +2445,9 @@ onUnmounted(() => {
 
   .sentence-category-pane {
     border-right: 0;
-    border-bottom: 1px solid #eaecf0;
+    border-bottom: 1px solid var(--ui-color-border);
   }
 
-  .sentence-list-toolbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .sentence-batch-bar {
-    align-items: stretch;
-    flex-direction: column;
-  }
 }
 
 @media (hover: none) {
@@ -2471,49 +2466,31 @@ onUnmounted(() => {
   gap: 12px;
 }
 
-.batch-mode-button {
-  padding: 6px 16px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #6b7280;
-  background: #f3f4f6;
-  border: 1px solid #e5e7eb;
-  cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
-}
-
-.batch-mode-button:hover {
-  background: #e5e7eb;
-  color: #374151;
-}
-
-.batch-mode-button--active {
-  background: #fff;
-  color: #111827;
-  border-color: #d1d5db;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
 .form-field-wrapper {
-  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .form-field-label {
-  display: block;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  color: #111827;
-  margin-bottom: 6px;
+  color: var(--ui-color-foreground);
+}
+
+.post-select {
+  width: 100%;
+  height: var(--ui-control-height-md);
+  justify-content: space-between;
 }
 
 /* 导出分类多选列表 */
 .export-category-list {
   max-height: 280px;
   overflow-y: auto;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--ui-color-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--ui-color-surface);
 }
 
 .export-category-item {
@@ -2523,7 +2500,7 @@ onUnmounted(() => {
   padding: 9px 12px;
   cursor: pointer;
   transition: background-color 0.12s ease;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid var(--ui-color-border);
 }
 
 .export-category-item:last-child {
@@ -2531,13 +2508,13 @@ onUnmounted(() => {
 }
 
 .export-category-item:hover {
-  background: #f9fafb;
+  background: var(--ui-color-surface-hover);
 }
 
 .export-category-item input[type="checkbox"] {
   width: 15px;
   height: 15px;
-  accent-color: #3b82f6;
+  accent-color: var(--ui-color-primary);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -2547,7 +2524,7 @@ onUnmounted(() => {
   min-width: 0;
   font-size: 13px;
   font-weight: 500;
-  color: #374151;
+  color: var(--ui-color-foreground-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2556,16 +2533,16 @@ onUnmounted(() => {
 .export-category-count {
   flex-shrink: 0;
   font-size: 12px;
-  color: #9ca3af;
+  color: var(--ui-color-foreground-muted);
 }
 
 .export-category-item--all {
-  background: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--ui-color-surface-subtle);
+  border-bottom: 1px solid var(--ui-color-border);
 }
 
 .export-category-item--all .export-category-name {
   font-weight: 600;
-  color: #111827;
+  color: var(--ui-color-foreground);
 }
 </style>
