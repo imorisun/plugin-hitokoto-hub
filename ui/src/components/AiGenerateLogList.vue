@@ -142,72 +142,68 @@
             :width="640"
     >
       <div v-if="detailLog" class="form-modal-body">
-        <div class="mb-3 rounded-lg border border-border bg-surface-subtle p-3">
-          <div class="grid grid-cols-2 gap-2 text-sm">
-            <div>
-              <span class="text-foreground-muted">时间：</span>
-              <span class="text-foreground">{{ formatTime(detailLog.metadata.creationTimestamp) }}</span>
-            </div>
-            <div>
-              <span class="text-foreground-muted">状态：</span>
-              <VTag :color="getStatusColor(detailLog.spec.status)" size="sm">
+        <div class="overflow-hidden rounded-base border border-border">
+          <VDescription :columns="2" size="sm" bordered>
+            <VDescriptionItem
+              label="生成时间"
+              :content="formatTime(detailLog.metadata.creationTimestamp)"
+            />
+            <VDescriptionItem label="状态">
+              <VTag :color="getStatusColor(detailLog.spec.status)" size="sm" variant="soft">
                 {{ getStatusLabel(detailLog.spec.status) }}
               </VTag>
-            </div>
-            <div>
-              <span class="text-foreground-muted">主题：</span>
-              <span class="text-foreground">{{ detailLog.spec.topic || '-' }}</span>
-            </div>
-            <div>
-              <span class="text-foreground-muted">模型：</span>
-              <span class="text-foreground">{{ detailLog.spec.modelName || '-' }}</span>
-            </div>
-            <div>
-              <span class="text-foreground-muted">分类：</span>
-              <span class="text-foreground">{{ getCategoryName(detailLog.spec.categoryName) }}</span>
-            </div>
-            <div>
-              <span class="text-foreground-muted">耗时：</span>
-              <span class="text-foreground">{{ formatDuration(detailLog.spec.durationMs) }}</span>
-            </div>
-            <div>
-              <span class="text-foreground-muted">请求/成功/失败：</span>
-              <span class="text-foreground">
-                {{ detailLog.spec.requestCount }} /
-                <span class="text-success">{{ detailLog.spec.successCount }}</span> /
-                <span class="text-danger">{{ detailLog.spec.failedCount }}</span>
-              </span>
-            </div>
-            <div>
-              <span class="text-foreground-muted">自动发布：</span>
-              <span class="text-foreground">{{ detailLog.spec.autoPublish ? '是' : '否' }}</span>
-            </div>
-          </div>
+            </VDescriptionItem>
+            <VDescriptionItem label="主题" :content="detailLog.spec.topic || '-'"/>
+            <VDescriptionItem label="模型" :content="detailLog.spec.modelName || '-'"/>
+            <VDescriptionItem label="分类" :content="getCategoryName(detailLog.spec.categoryName)"/>
+            <VDescriptionItem label="耗时" :content="formatDuration(detailLog.spec.durationMs)"/>
+            <VDescriptionItem label="请求 / 成功 / 失败">
+              <span class="text-foreground">{{ detailLog.spec.requestCount }}</span>
+              <span class="text-foreground-subtle"> / </span>
+              <span class="font-medium text-success">{{ detailLog.spec.successCount }}</span>
+              <span class="text-foreground-subtle"> / </span>
+              <span class="font-medium text-danger">{{ detailLog.spec.failedCount }}</span>
+            </VDescriptionItem>
+            <VDescriptionItem label="自动发布">
+              <VTag :color="detailLog.spec.autoPublish ? 'success' : 'neutral'" size="sm" variant="soft">
+                {{ detailLog.spec.autoPublish ? '是' : '否' }}
+              </VTag>
+            </VDescriptionItem>
+          </VDescription>
         </div>
 
-        <div v-if="detailLog.spec.errorMessage" class="mb-3 rounded-lg border border-danger/30 bg-danger/5 p-3">
-          <div class="mb-1 text-xs text-danger">错误信息</div>
-          <div class="text-sm text-danger">{{ detailLog.spec.errorMessage }}</div>
-        </div>
+        <VAlert
+          v-if="detailLog.spec.errorMessage"
+          class="mt-3"
+          color="danger"
+          :closable="false"
+          title="错误信息"
+          :description="detailLog.spec.errorMessage"
+        />
 
-        <div class="rounded-lg border border-border bg-surface-subtle p-3">
-          <div class="mb-2 text-xs text-foreground-muted">AI 生成的源数据</div>
-          <div v-if="parsedGeneratedData.length > 0" class="space-y-2">
-            <div
-                    v-for="(item, index) in parsedGeneratedData"
-                    :key="index"
-                    class="rounded-md border border-border bg-white p-2.5"
+        <div class="mt-4">
+          <div class="mb-2 text-sm font-medium text-foreground">AI 生成的源数据</div>
+          <div v-if="parsedGeneratedData.length > 0" class="flex flex-col gap-2">
+            <VCard
+              v-for="(item, index) in parsedGeneratedData"
+              :key="index"
+              variant="soft"
+              class="m-0"
             >
-              <div class="text-sm text-foreground">{{ item.content || '-' }}</div>
-              <div class="mt-1 flex items-center gap-3 text-xs text-foreground-muted">
-                <span>作者：{{ item.author || '匿名' }}</span>
-                <span>来源：{{ item.source || '未知' }}</span>
+              <div class="text-sm leading-relaxed text-foreground">{{ item.content || '-' }}</div>
+              <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                <VTag size="sm" variant="soft">作者：{{ item.author || '匿名' }}</VTag>
+                <VTag size="sm" variant="soft">来源：{{ item.source || '未知' }}</VTag>
               </div>
-            </div>
+            </VCard>
           </div>
-          <div v-else class="py-4 text-center text-sm text-foreground-subtle">
-            无源数据（该日志可能生成失败或未保存源数据）
-          </div>
+          <VEmpty
+            v-else
+            size="sm"
+            :show-image="false"
+            title="无源数据"
+            message="该日志可能生成失败或未保存源数据"
+          />
         </div>
       </div>
     </VModal>
@@ -220,10 +216,14 @@ import {
   IconMagic,
   IconMore,
   IconRefreshLine,
+  VAlert,
   VButton,
   VCard,
+  VDescription,
+  VDescriptionItem,
   VDropdown,
   VDropdownItem,
+  VEmpty,
   VFilterDropdown,
   VModal,
   VPagination,

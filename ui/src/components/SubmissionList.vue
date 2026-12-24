@@ -128,19 +128,13 @@
             :width="560"
     >
       <div class="form-modal-body">
-        <div class="mb-3 rounded-lg border border-border bg-surface-subtle p-3">
+        <div class="mb-3 rounded-base border border-border bg-surface-subtle p-3">
           <div class="mb-1 text-xs text-foreground-muted">原始提交内容（供参考）</div>
           <div class="text-sm text-foreground-secondary">{{ reviewingSubmission?.spec.content }}</div>
-          <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-foreground-secondary">
-            <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
-              作者：{{ reviewingSubmission?.spec.author || '匿名' }}
-            </span>
-            <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
-              来源：{{ reviewingSubmission?.spec.source || '未知' }}
-            </span>
-            <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
-              分类：{{ getCategoryName(reviewingSubmission?.spec.categoryName) }}
-            </span>
+          <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            <VTag size="sm" variant="soft">作者：{{ reviewingSubmission?.spec.author || '匿名' }}</VTag>
+            <VTag size="sm" variant="soft">来源：{{ reviewingSubmission?.spec.source || '未知' }}</VTag>
+            <VTag size="sm" variant="soft">分类：{{ getCategoryName(reviewingSubmission?.spec.categoryName) }}</VTag>
           </div>
         </div>
         <FormKit
@@ -185,8 +179,7 @@
         <div class="modal-footer">
           <VButton @click="showApproveModal = false">取消</VButton>
           <VButton
-                  color="neutral"
-                  variant="solid"
+                  color="primary"
                   :loading="reviewing"
                   @click="handleSubmitApprove"
           >
@@ -203,20 +196,14 @@
             :width="520"
     >
       <div class="form-modal-body">
-        <div class="mb-4 rounded-lg border border-border bg-surface-subtle p-3">
+        <div class="mb-4 rounded-base border border-border bg-surface-subtle p-3">
           <div class="text-sm font-medium text-foreground">
             {{ reviewingSubmission?.spec.content }}
           </div>
-          <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-foreground-secondary">
-            <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
-              作者：{{ reviewingSubmission?.spec.author || '匿名' }}
-            </span>
-            <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
-              来源：{{ reviewingSubmission?.spec.source || '未知' }}
-            </span>
-            <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
-              分类：{{ getCategoryName(reviewingSubmission?.spec.categoryName) }}
-            </span>
+          <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            <VTag size="sm" variant="soft">作者：{{ reviewingSubmission?.spec.author || '匿名' }}</VTag>
+            <VTag size="sm" variant="soft">来源：{{ reviewingSubmission?.spec.source || '未知' }}</VTag>
+            <VTag size="sm" variant="soft">分类：{{ getCategoryName(reviewingSubmission?.spec.categoryName) }}</VTag>
           </div>
         </div>
         <FormKit
@@ -248,69 +235,46 @@
             :width="560"
     >
       <div v-if="detailSubmission" class="form-modal-body">
-        <div class="mb-3 rounded-lg border border-border bg-surface-subtle p-3">
+        <div class="mb-3 rounded-base border border-border bg-surface-subtle p-3">
           <div class="text-sm font-medium text-foreground">{{ detailSubmission.spec.content }}</div>
-          <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-foreground-secondary">
-            <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
-              作者：{{ detailSubmission.spec.author || '匿名' }}
-            </span>
-            <span v-if="detailSubmission.spec.source"
-                  class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
+          <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            <VTag size="sm" variant="soft">作者：{{ detailSubmission.spec.author || '匿名' }}</VTag>
+            <VTag v-if="detailSubmission.spec.source" size="sm" variant="soft">
               来源：{{ detailSubmission.spec.source }}
-            </span>
-            <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
-              分类：{{ getCategoryName(detailSubmission.spec.categoryName) }}
-            </span>
-            <span class="inline-flex items-center rounded-full bg-white px-2.5 py-0.5">
-              <VTag :color="getStatusColor(detailSubmission.spec.status)" size="sm">
-                {{ getStatusLabel(detailSubmission.spec.status) }}
-              </VTag>
-            </span>
+            </VTag>
+            <VTag size="sm" variant="soft">分类：{{ getCategoryName(detailSubmission.spec.categoryName) }}</VTag>
+            <VTag
+              :color="getStatusColor(detailSubmission.spec.status)"
+              size="sm"
+              variant="soft"
+            >
+              {{ getStatusLabel(detailSubmission.spec.status) }}
+            </VTag>
           </div>
         </div>
-        <div class="detail-grid">
-          <div class="detail-item">
-            <span class="detail-item-label">提交者</span>
-            <span class="detail-item-value">
-              {{ detailSubmission.spec.submitterName || '-' }}
-            </span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-item-label">IP 地址</span>
-            <span class="detail-item-value">
-              {{ detailSubmission.spec.submitterIp || '-' }}
-            </span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-item-label">提交时间</span>
-            <span class="detail-item-value">
-              {{ formatTime(detailSubmission.metadata.creationTimestamp) }}
-            </span>
-          </div>
+        <VDescription :columns="2" size="sm" bordered>
+          <VDescriptionItem label="提交者" :content="detailSubmission.spec.submitterName || '-'"/>
+          <VDescriptionItem label="IP 地址" :content="detailSubmission.spec.submitterIp || '-'"/>
+          <VDescriptionItem
+            label="提交时间"
+            :content="formatTime(detailSubmission.metadata.creationTimestamp)"
+          />
           <template v-if="detailSubmission.spec.status !== 'PENDING'">
-            <div class="detail-item">
-              <span class="detail-item-label">审核人</span>
-              <span class="detail-item-value">
-                {{ detailSubmission.spec.reviewedBy || '-' }}
-              </span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-item-label">审核时间</span>
-              <span class="detail-item-value">
-                {{ formatTime(detailSubmission.spec.reviewedAt) }}
-              </span>
-            </div>
+            <VDescriptionItem label="审核人" :content="detailSubmission.spec.reviewedBy || '-'"/>
+            <VDescriptionItem
+              label="审核时间"
+              :content="formatTime(detailSubmission.spec.reviewedAt)"
+            />
           </template>
-        </div>
-        <div
-                v-if="detailSubmission.spec.reviewNote"
-                class="detail-note-box"
-        >
-          <div class="detail-note-label">
-            {{ detailSubmission.spec.status === 'APPROVED' ? '审核备注' : '拒绝理由' }}
-          </div>
-          <div class="detail-note-text">{{ detailSubmission.spec.reviewNote }}</div>
-        </div>
+        </VDescription>
+        <VAlert
+          v-if="detailSubmission.spec.reviewNote"
+          class="mt-3"
+          :color="detailSubmission.spec.status === 'APPROVED' ? 'info' : 'danger'"
+          :closable="false"
+          :title="detailSubmission.spec.status === 'APPROVED' ? '审核备注' : '拒绝理由'"
+          :description="detailSubmission.spec.reviewNote"
+        />
       </div>
       <template #footer>
         <div class="modal-footer">
@@ -323,8 +287,7 @@
           </VButton>
           <VButton
                   v-if="canManage && detailSubmission?.spec.status === 'PENDING'"
-                  color="neutral"
-                  variant="solid"
+                  color="primary"
                   @click="handleDetailApprove"
           >
             通过
@@ -340,8 +303,11 @@
 import {
   Dialog,
   IconRefreshLine,
+  VAlert,
   VButton,
   VCard,
+  VDescription,
+  VDescriptionItem,
   VDropdownItem,
   VEmpty,
   VEntity,
@@ -749,52 +715,5 @@ onUnmounted(() => {
 
 .submission-content:hover {
   color: var(--ui-color-primary);
-}
-
-.detail-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 20px;
-  padding: 0 4px;
-}
-
-.detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.detail-item-label {
-  font-size: 12px;
-  color: var(--ui-color-foreground-muted);
-  letter-spacing: 0.02em;
-}
-
-.detail-item-value {
-  font-size: 13px;
-  color: var(--ui-color-foreground-secondary);
-  word-break: break-all;
-}
-
-.detail-note-box {
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--ui-color-surface-subtle);
-  border: 1px solid var(--ui-color-border);
-}
-
-.detail-note-label {
-  font-size: 12px;
-  color: var(--ui-color-foreground-muted);
-  font-weight: 500;
-  margin-bottom: 4px;
-}
-
-.detail-note-text {
-  font-size: 13px;
-  color: var(--ui-color-foreground-secondary);
-  line-height: 1.6;
-  word-break: break-all;
 }
 </style>
